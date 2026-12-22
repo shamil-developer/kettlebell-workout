@@ -48,7 +48,7 @@ Orange is reserved for one purposeful cue or action at a time. Use it for the sm
 
 ## Interaction and accessibility
 
-The approved implementation now includes the welcome page, sidebar, footer, and an exercise catalog with five exercises and a shared detail layout. A static preview shows one pose; the detail page loops licensed frames with per-exercise durations. Do not add workout editing, timers, storage, analytics, accounts or services before approval.
+The approved implementation now includes the welcome page, sidebar, footer, and an exercise catalog with five exercises and a shared detail layout. A static preview shows one pose; the detail page loops licensed frames with per-exercise durations. The workouts section is an empty list with a single top-right action that opens a blank new-workout page. Use compact titles and clear navigation. Do not add sample workouts or design the constructor before approval. Do not implement workout editing, timing, persistence, analytics, accounts or services before approval.
 
 Use native keyboard navigation, focus indicators and light/dark behavior. Preserve legibility at different window sizes. Support reduced motion and avoid motion unless it communicates a real state. Exercise demonstrations must be accurate and purposeful. Use locally bundled, properly licensed artwork; keep attribution and any adaptations documented. Use a single fixed viewing angle and no camera effects. Do not use color alone to show a status.
 

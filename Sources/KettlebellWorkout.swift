@@ -22,12 +22,16 @@ enum Palette {
 
 private typealias RouteState<Value> = SwiftUI.State<Value>
 
-private enum Page: Equatable { case home, exercises, detail(Exercise) }
+private enum Page: Equatable { case home, exercises, detail(Exercise), workouts, newWorkout }
 
 private struct HomeWindow: View {
     @Environment(\.colorScheme) private var scheme
 
     @RouteState private var page: Page = .home
+
+    private var inCatalog: Bool {
+        switch page { case .exercises, .detail: true; default: false }
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -35,8 +39,11 @@ private struct HomeWindow: View {
                 sidebarItem("Home", icon: "house", selected: page == .home) {
                     page = .home
                 }
-                sidebarItem("Exercises", icon: "figure.strengthtraining.functional", selected: page != .home) {
+                sidebarItem("Exercises", icon: "figure.strengthtraining.functional", selected: inCatalog) {
                     page = .exercises
+                }
+                sidebarItem("Workouts", icon: "list.bullet.clipboard", selected: page == .workouts || page == .newWorkout) {
+                    page = .workouts
                 }
                 Spacer(minLength: 0)
             }
@@ -56,6 +63,10 @@ private struct HomeWindow: View {
                 ExerciseCatalogView { page = .detail($0) }
             case .detail(let exercise):
                 ExerciseDetailView(exercise: exercise) { page = .exercises }
+            case .workouts:
+                WorkoutsView { page = .newWorkout }
+            case .newWorkout:
+                NewWorkoutView { page = .workouts }
             }
         }
         .frame(minWidth: 660, minHeight: 420)

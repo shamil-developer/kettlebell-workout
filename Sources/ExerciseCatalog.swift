@@ -1,6 +1,6 @@
 import SwiftUI
 
-private struct CatalogColors {
+struct CatalogColors {
     let dark: Bool
     var canvas: Color { Palette.color(dark ? 0x191919 : 0xF4F3EF) }
     var ink: Color { Palette.color(dark ? 0xF4F3EF : 0x191919) }
@@ -158,7 +158,7 @@ struct ExerciseDetailView: View {
     }
 }
 
-private struct CatalogFooter: View {
+struct CatalogFooter: View {
     let colors: CatalogColors
     var body: some View {
         VStack(spacing: 0) {
