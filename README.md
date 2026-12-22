@@ -17,4 +17,4 @@ make run
 
 The catalog includes kettlebell swings, goblet squats, Romanian deadlifts, single-arm overhead presses and single-arm bent-over rows.
 
-Exercise illustrations are licensed separately; see [asset attribution](Resources/ExerciseFrames/ATTRIBUTION.md).
+Exercise animations use original generated contour illustrations; see [asset attribution](Resources/ExerciseFrames/ATTRIBUTION.md).

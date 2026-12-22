@@ -13,13 +13,7 @@ enum Exercise: String, CaseIterable, Codable {
         }
     }
 
-    var preview: String {
-        switch self {
-        case .swing: "frame-1"
-        case .deadlift: "frame-1"
-        case .squat, .press, .row: "end"
-        }
-    }
+    var preview: String { "end" }
 
     var title: String {
         switch self {
@@ -59,22 +53,9 @@ enum Exercise: String, CaseIterable, Codable {
         }
     }
 
-    var artworkCredit: String {
-        switch self {
-        case .swing, .deadlift: "Artwork: Everkinetic / Bryl Lim · CC BY-SA 4.0"
-        case .row: "Frames: Taco Fleur · CC BY-SA 4.0"
-        default: "Illustrations: Open Exercise Illustrations · CC0"
-        }
-    }
+    var artworkCredit: String { "Original generated exercise illustrations" }
 
-    var artworkURL: URL {
-        switch self {
-        case .swing: URL(string: "https://bryllim.github.io/workout-guide/exercises/kettlebell-swing/")!
-        case .deadlift: URL(string: "https://github.com/bryllim/workout-guide/tree/main/packages/workout-guide/assets/kettlebell-romanian-deadlift")!
-        case .row: URL(string: "https://commons.wikimedia.org/wiki/File:Kettlebell_Bent-over_Dead_Rows.webm")!
-        default: URL(string: "https://github.com/hitmanrepo/open-exercise-illustrations/tree/main/images/\(sequence.folder)")!
-        }
-    }
+    var artworkURL: URL? { nil }
 
     var techniqueURL: URL {
         switch self {

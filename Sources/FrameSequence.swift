@@ -17,31 +17,35 @@ struct FrameSequence {
     }
 
     static let swing = FrameSequence(folder: "kettlebell-swing", frames: [
-        Frame(name: "frame-3", durationMilliseconds: 380),
-        Frame(name: "frame-2", durationMilliseconds: 180),
-        Frame(name: "frame-1", durationMilliseconds: 360),
-        Frame(name: "frame-2", durationMilliseconds: 260)
+        Frame(name: "start", durationMilliseconds: 380),
+        Frame(name: "mid", durationMilliseconds: 180),
+        Frame(name: "end", durationMilliseconds: 360),
+        Frame(name: "mid", durationMilliseconds: 260)
     ])
 
     static let squat = FrameSequence(folder: "kettlebell-goblet-squat", frames: [
-        Frame(name: "start", durationMilliseconds: 850),
-        Frame(name: "end", durationMilliseconds: 1100)
+        Frame(name: "start", durationMilliseconds: 500),
+        Frame(name: "mid", durationMilliseconds: 250),
+        Frame(name: "end", durationMilliseconds: 600),
+        Frame(name: "mid", durationMilliseconds: 250)
     ])
     static let deadlift = FrameSequence(folder: "kettlebell-romanian-deadlift", frames: [
-        Frame(name: "frame-3", durationMilliseconds: 650),
-        Frame(name: "frame-2", durationMilliseconds: 450),
-        Frame(name: "frame-1", durationMilliseconds: 750),
-        Frame(name: "frame-2", durationMilliseconds: 350)
+        Frame(name: "start", durationMilliseconds: 650),
+        Frame(name: "mid", durationMilliseconds: 450),
+        Frame(name: "end", durationMilliseconds: 750),
+        Frame(name: "mid", durationMilliseconds: 350)
     ])
     static let press = FrameSequence(folder: "kettlebell-press", frames: [
-        Frame(name: "start", durationMilliseconds: 800),
-        Frame(name: "end", durationMilliseconds: 950)
+        Frame(name: "start", durationMilliseconds: 500),
+        Frame(name: "mid", durationMilliseconds: 300),
+        Frame(name: "end", durationMilliseconds: 650),
+        Frame(name: "mid", durationMilliseconds: 300)
     ])
     static let row = FrameSequence(folder: "kettlebell-row", frames: [
         Frame(name: "start", durationMilliseconds: 520),
         Frame(name: "mid", durationMilliseconds: 220),
         Frame(name: "end", durationMilliseconds: 460),
-        Frame(name: "return", durationMilliseconds: 300)
+        Frame(name: "mid", durationMilliseconds: 300)
     ])
     static let catalog = [swing, squat, deadlift, press, row]
 

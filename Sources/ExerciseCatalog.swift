@@ -107,9 +107,15 @@ struct ExerciseDetailView: View {
                         .frame(height: 260)
                         .frame(maxWidth: .infinity)
                         .background(Palette.color(0x222222))
-                    Link(LocalizedStringKey(exercise.artworkCredit), destination: exercise.artworkURL)
-                        .font(.system(size: 11))
-                        .foregroundStyle(c.secondary)
+                    Group {
+                        if let artworkURL = exercise.artworkURL {
+                            Link(LocalizedStringKey(exercise.artworkCredit), destination: artworkURL)
+                        } else {
+                            Text(LocalizedStringKey(exercise.artworkCredit))
+                        }
+                    }
+                    .font(.system(size: 11))
+                    .foregroundStyle(c.secondary)
 
                     Text("Technique")
                         .font(.system(size: 22, weight: .semibold))
