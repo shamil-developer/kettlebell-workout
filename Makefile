@@ -2,7 +2,7 @@
 
 .PHONY: help build run test
 help:
-	@printf '%s\n' 'make build  Build the macOS app.' 'make run    Build and open the app.' 'make test   Run the frame-sequence tests.'
+	@printf '%s\n' 'make build  Build the macOS app.' 'make run    Build and open the app.' 'make test   Run frame-sequence and workout storage tests.'
 build:
 	./build.sh
 run: build
@@ -12,3 +12,5 @@ test:
 	mkdir -p .build
 	xcrun swiftc -parse-as-library Sources/FrameSequence.swift Tests/FrameSequenceTests.swift -o .build/frame-sequence-tests
 	./.build/frame-sequence-tests
+	xcrun swiftc -parse-as-library Sources/FrameSequence.swift Sources/Exercise.swift Sources/WorkoutStore.swift Tests/WorkoutStoreTests.swift -o .build/workout-store-tests
+	./.build/workout-store-tests

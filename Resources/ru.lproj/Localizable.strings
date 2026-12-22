@@ -63,3 +63,8 @@
 "Workout sequence" = "Состав тренировки";
 "Exit" = "Выйти";
 "Back" = "Назад";
+"Unable to load workouts" = "Не удалось загрузить тренировки";
+"Unable to save workout" = "Не удалось сохранить тренировку";
+"The workout was not saved. Your draft is still open." = "Тренировка не сохранена. Черновик по-прежнему открыт.";
+"Edit" = "Редактировать";
+"Edit workout" = "Редактирование тренировки";

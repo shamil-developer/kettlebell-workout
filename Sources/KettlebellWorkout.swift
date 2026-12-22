@@ -22,7 +22,7 @@ enum Palette {
 
 private typealias RouteState<Value> = SwiftUI.State<Value>
 
-private enum Page: Equatable { case home, exercises, detail(Exercise), workouts, newWorkout }
+private enum Page: Equatable { case home, exercises, detail(Exercise), workouts, newWorkout, editWorkout(SavedWorkout) }
 
 private struct HomeWindow: View {
     @Environment(\.colorScheme) private var scheme
@@ -31,6 +31,10 @@ private struct HomeWindow: View {
 
     private var inCatalog: Bool {
         switch page { case .exercises, .detail: true; default: false }
+    }
+
+    private var inWorkouts: Bool {
+        switch page { case .workouts, .newWorkout, .editWorkout: true; default: false }
     }
 
     var body: some View {
@@ -42,7 +46,7 @@ private struct HomeWindow: View {
                 sidebarItem("Exercises", icon: "figure.strengthtraining.functional", selected: inCatalog) {
                     page = .exercises
                 }
-                sidebarItem("Workouts", icon: "list.bullet.clipboard", selected: page == .workouts || page == .newWorkout) {
+                sidebarItem("Workouts", icon: "list.bullet.clipboard", selected: inWorkouts) {
                     page = .workouts
                 }
                 Spacer(minLength: 0)
@@ -64,9 +68,11 @@ private struct HomeWindow: View {
             case .detail(let exercise):
                 ExerciseDetailView(exercise: exercise) { page = .exercises }
             case .workouts:
-                WorkoutsView { page = .newWorkout }
+                WorkoutsView(openWorkout: { page = .newWorkout }, editWorkout: { page = .editWorkout($0) })
             case .newWorkout:
                 NewWorkoutView { page = .workouts }
+            case .editWorkout(let workout):
+                NewWorkoutView(workout: workout) { page = .workouts }
             }
         }
         .frame(minWidth: 660, minHeight: 420)

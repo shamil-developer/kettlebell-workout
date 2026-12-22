@@ -1,6 +1,6 @@
 import Foundation
 
-enum Exercise: CaseIterable {
+enum Exercise: String, CaseIterable, Codable {
     case swing, squat, deadlift, press, row
 
     var sequence: FrameSequence {

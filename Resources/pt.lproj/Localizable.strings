@@ -63,3 +63,8 @@
 "Workout sequence" = "Sequência do treino";
 "Exit" = "Sair";
 "Back" = "Voltar";
+"Unable to load workouts" = "Não foi possível carregar os treinos";
+"Unable to save workout" = "Não foi possível salvar o treino";
+"The workout was not saved. Your draft is still open." = "O treino não foi salvo. Seu rascunho continua aberto.";
+"Edit" = "Editar";
+"Edit workout" = "Editar treino";

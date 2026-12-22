@@ -4,6 +4,9 @@ import AppKit
 struct WorkoutsView: View {
     @Environment(\.colorScheme) private var scheme
     let openWorkout: () -> Void
+    let editWorkout: (SavedWorkout) -> Void
+    @WorkoutState private var workouts: [SavedWorkout] = []
+    @WorkoutState private var loadFailed = false
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
 
     var body: some View {
@@ -28,28 +31,92 @@ struct WorkoutsView: View {
             .padding(.vertical, 18)
             Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
 
-            VStack(spacing: 12) {
-                Image(systemName: "list.bullet.clipboard")
-                    .font(.system(size: 36, weight: .light))
+            if loadFailed {
+                Text("Unable to load workouts")
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(c.secondary)
-                    .accessibilityHidden(true)
-                Text("No workouts yet")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(c.ink)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if workouts.isEmpty {
+                VStack(spacing: 12) {
+                    Image(systemName: "list.bullet.clipboard")
+                        .font(.system(size: 36, weight: .light))
+                        .foregroundStyle(c.secondary)
+                        .accessibilityHidden(true)
+                    Text("No workouts yet")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(c.ink)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    VStack(spacing: 12) {
+                        ForEach(workouts) { workout in
+                            HStack(spacing: 8) {
+                                HStack(spacing: 16) {
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        Text(workout.name)
+                                            .font(.system(size: 17, weight: .semibold))
+                                            .foregroundStyle(c.ink)
+                                        if !workout.description.isEmpty {
+                                            Text(workout.description)
+                                                .font(.system(size: 13))
+                                                .foregroundStyle(c.secondary)
+                                                .lineLimit(2)
+                                        }
+                                    }
+                                    Spacer(minLength: 12)
+                                    VStack(alignment: .trailing, spacing: 4) {
+                                        Text("Total duration")
+                                            .font(.system(size: 11, weight: .medium))
+                                            .foregroundStyle(c.secondary)
+                                        Text(workout.formattedDuration)
+                                            .font(.system(size: 17, weight: .medium))
+                                            .monospacedDigit()
+                                            .foregroundStyle(c.ink)
+                                    }
+                                }
+                                .padding(16)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
+                                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
+                                Button { editWorkout(workout) } label: {
+                                    Image(systemName: "pencil")
+                                        .font(.system(size: 21, weight: .medium))
+                                        .foregroundStyle(c.ink)
+                                        .frame(width: 54)
+                                        .frame(maxHeight: .infinity)
+                                        .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
+                                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Edit workout")
+                                .help("Edit workout")
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(28)
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             CatalogFooter(colors: c)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(c.canvas)
+        .onAppear {
+            do {
+                workouts = try WorkoutStore.local.load()
+                loadFailed = false
+            } catch {
+                loadFailed = true
+            }
+        }
     }
 }
 
 private typealias WorkoutState<Value> = SwiftUI.State<Value>
 
-private enum WorkoutBlock {
-    case exercise(Exercise)
-    case rest
+private extension WorkoutBlock {
 
     var title: LocalizedStringKey {
         switch self {
@@ -66,25 +133,30 @@ private enum WorkoutBlock {
     }
 }
 
-private struct TimedWorkoutBlock: Identifiable {
-    let id = UUID()
-    let block: WorkoutBlock
-    var seconds = 30
-}
-
 struct NewWorkoutView: View {
     @WorkoutState private var step = 1
     @WorkoutState private var name = ""
     @WorkoutState private var description = ""
     @WorkoutState private var blocks: [TimedWorkoutBlock] = []
+    @WorkoutState private var saveFailed = false
     @Environment(\.colorScheme) private var scheme
     let goBack: () -> Void
+    private let editingID: UUID?
+
+    init(workout: SavedWorkout? = nil, goBack: @escaping () -> Void) {
+        self.goBack = goBack
+        editingID = workout?.id
+        _name = WorkoutState(initialValue: workout?.name ?? "")
+        _description = WorkoutState(initialValue: workout?.description ?? "")
+        _blocks = WorkoutState(initialValue: workout?.blocks ?? [])
+    }
+
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("New workout")
+                Text(LocalizedStringKey(editingID == nil ? "New workout" : "Edit workout"))
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(c.ink)
                     .accessibilityAddTraits(.isHeader)
@@ -144,10 +216,14 @@ struct NewWorkoutView: View {
             }
             .id(step)
             navigationBar
-
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(c.canvas)
+        .alert("Unable to save workout", isPresented: $saveFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The workout was not saved. Your draft is still open.")
+        }
     }
 
     private var navigationBar: some View {
@@ -192,7 +268,7 @@ struct NewWorkoutView: View {
                 Spacer(minLength: 4)
 
                 Button {
-                    if step < 3 { step += 1 }
+                    if step < 3 { step += 1 } else { saveWorkout() }
                 } label: {
                     HStack(spacing: 8) {
                         Text(LocalizedStringKey(step == 3 ? "Save" : "Next"))
@@ -204,8 +280,8 @@ struct NewWorkoutView: View {
                         }
                     }
                 }
-                .buttonStyle(WorkoutNextButtonStyle(colors: c, preview: step == 3))
-                .disabled(step == 3 || (step == 1 && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) || (step == 2 && blocks.isEmpty))
+                .buttonStyle(WorkoutNextButtonStyle(colors: c))
+                .disabled((step == 1 && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) || (step >= 2 && blocks.isEmpty))
                 .frame(width: 120, alignment: .trailing)
             }
             .frame(maxWidth: 508)
@@ -214,6 +290,25 @@ struct NewWorkoutView: View {
             .frame(maxWidth: .infinity)
         }
         .background(c.canvas)
+    }
+
+    private func saveWorkout() {
+        let workout = SavedWorkout(
+            id: editingID ?? UUID(),
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            description: description.trimmingCharacters(in: .whitespacesAndNewlines),
+            blocks: blocks
+        )
+        do {
+            if editingID == nil {
+                try WorkoutStore.local.append(workout)
+            } else {
+                try WorkoutStore.local.update(workout)
+            }
+            goBack()
+        } catch {
+            saveFailed = true
+        }
     }
 
     private func moveBlock(_ index: Int, to destination: Int) {
@@ -327,16 +422,14 @@ private struct WorkoutReviewView: View {
 private struct WorkoutNextButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     let colors: CatalogColors
-    var preview = false
 
     func makeBody(configuration: Configuration) -> some View {
-        let highlighted = enabled || preview
-        return configuration.label
-            .foregroundStyle(highlighted ? Palette.color(0x191919) : colors.secondary)
+        configuration.label
+            .foregroundStyle(enabled ? Palette.color(0x191919) : colors.secondary)
             .padding(.horizontal, 14)
             .frame(height: 32)
-            .background(highlighted ? colors.accent : colors.panel, in: RoundedRectangle(cornerRadius: 5))
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(highlighted ? Color.clear : colors.line, lineWidth: 1))
+            .background(enabled ? colors.accent : colors.panel, in: RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(enabled ? Color.clear : colors.line, lineWidth: 1))
             .opacity(configuration.isPressed ? 0.82 : 1)
     }
 }
