@@ -200,3 +200,8 @@
 "exercise.group.upperBody" = "Back & arms";
 "exercise.group.core" = "Core";
 "exercise.group.complex" = "Complex movements";
+
+"Delete workout" = "Delete workout";
+"Delete workout?" = "Delete workout?";
+"Permanently delete %@? This cannot be undone." = "Permanently delete %@? This cannot be undone.";
+"Unable to delete workout" = "Unable to delete workout";

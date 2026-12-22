@@ -1,6 +1,7 @@
 import Foundation
+import SwiftData
 
-enum WorkoutBlock: Codable, Equatable {
+enum WorkoutBlock: Equatable {
     case exercise(Exercise)
     case combination([Exercise])
     case rest
@@ -57,7 +58,7 @@ enum WorkoutBlock: Codable, Equatable {
     }
 }
 
-struct TimedWorkoutBlock: Identifiable, Codable, Equatable {
+struct TimedWorkoutBlock: Identifiable, Equatable {
     let id: UUID
     var block: WorkoutBlock
     var seconds: Int
@@ -69,7 +70,7 @@ struct TimedWorkoutBlock: Identifiable, Codable, Equatable {
     }
 }
 
-struct SavedWorkout: Identifiable, Codable, Equatable {
+struct SavedWorkout: Identifiable, Equatable {
     let id: UUID
     let name: String
     let description: String
@@ -89,42 +90,258 @@ struct SavedWorkout: Identifiable, Codable, Equatable {
     }
 }
 
-struct WorkoutStore {
-    let fileURL: URL
 
-    static var local: WorkoutStore {
+@Model
+private final class StoredWorkout {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var details: String
+    var position: Int
+    @Relationship(deleteRule: .cascade, inverse: \StoredBlock.workout)
+    var blocks: [StoredBlock] = []
+
+    init(id: UUID, name: String, details: String, position: Int) {
+        self.id = id
+        self.name = name
+        self.details = details
+        self.position = position
+    }
+}
+
+@Model
+private final class StoredBlock {
+    var id: UUID
+    var position: Int
+    var seconds: Int
+    var kind: String
+    var workout: StoredWorkout?
+    @Relationship(deleteRule: .cascade, inverse: \StoredExercise.block)
+    var exercises: [StoredExercise] = []
+
+    init(id: UUID, position: Int, seconds: Int, kind: String) {
+        self.id = id
+        self.position = position
+        self.seconds = seconds
+        self.kind = kind
+    }
+}
+
+@Model
+private final class StoredExercise {
+    var position: Int
+    var exerciseID: String
+    var block: StoredBlock?
+
+    init(position: Int, exerciseID: String) {
+        self.position = position
+        self.exerciseID = exerciseID
+    }
+}
+
+private enum WorkoutStoreError: Error {
+    case duplicateWorkout
+    case invalidWorkout
+    case invalidStoredData
+}
+
+/// A fresh local SwiftData store; value types remain drafts and playback snapshots.
+/// Only the selected workout is mutated on save.
+@MainActor
+final class WorkoutStore {
+    let fileURL: URL
+    private var container: ModelContainer?
+
+    static let local: WorkoutStore = {
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("dev.shamil.kettlebell-workout", isDirectory: true)
-        return WorkoutStore(fileURL: directory.appendingPathComponent("workouts.json"))
-    }
+        return WorkoutStore(fileURL: directory.appendingPathComponent("workouts.store"))
+    }()
+
+    init(fileURL: URL) { self.fileURL = fileURL }
 
     func load() throws -> [SavedWorkout] {
-        do {
-            let data = try Data(contentsOf: fileURL)
-            return try JSONDecoder().decode([SavedWorkout].self, from: data)
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            return []
+        let context = try makeContext()
+        let records = try context.fetch(FetchDescriptor<StoredWorkout>(sortBy: [SortDescriptor(\.position)]))
+        guard records.map(\.position) == Array(records.indices) else {
+            throw WorkoutStoreError.invalidStoredData
         }
+        return try records.map { try snapshot($0) }
     }
 
     func append(_ workout: SavedWorkout) throws {
-        var workouts = try load()
-        workouts.append(workout)
-        try write(workouts)
+        try validate(workout)
+        try write { context in
+            guard try record(id: workout.id, in: context) == nil else {
+                throw WorkoutStoreError.duplicateWorkout
+            }
+            var latest = FetchDescriptor<StoredWorkout>(sortBy: [SortDescriptor(\.position, order: .reverse)])
+            latest.fetchLimit = 1
+            let nextPosition = (try context.fetch(latest).first?.position ?? -1) + 1
+            let stored = StoredWorkout(id: workout.id, name: workout.name,
+                                       details: workout.description, position: nextPosition)
+            context.insert(stored)
+            try apply(workout, to: stored, in: context)
+        }
     }
 
     func update(_ workout: SavedWorkout) throws {
-        var workouts = try load()
-        guard let index = workouts.firstIndex(where: { $0.id == workout.id }) else {
-            throw CocoaError(.fileNoSuchFile)
+        try validate(workout)
+        try write { context in
+            guard let stored = try record(id: workout.id, in: context) else {
+                throw CocoaError(.fileNoSuchFile)
+            }
+            try apply(workout, to: stored, in: context)
         }
-        workouts[index] = workout
-        try write(workouts)
     }
 
-    private func write(_ workouts: [SavedWorkout]) throws {
-        let data = try JSONEncoder().encode(workouts)
-        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data.write(to: fileURL, options: .atomic)
+    func delete(id: UUID) throws {
+        try write { context in
+            guard let stored = try record(id: id, in: context) else {
+                throw CocoaError(.fileNoSuchFile)
+            }
+            let removedPosition = stored.position
+            let following = FetchDescriptor<StoredWorkout>(
+                predicate: #Predicate { $0.position > removedPosition }
+            )
+            for workout in try context.fetch(following) {
+                workout.position -= 1
+            }
+            context.delete(stored)
+        }
+    }
+
+    private func makeContext() throws -> ModelContext {
+        if container == nil {
+            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            let schema = Schema([StoredWorkout.self, StoredBlock.self, StoredExercise.self])
+            let configuration = ModelConfiguration("Workouts", schema: schema,
+                                                    url: fileURL, cloudKitDatabase: .none)
+            container = try ModelContainer(for: schema, configurations: [configuration])
+        }
+        guard let container else { throw WorkoutStoreError.invalidStoredData }
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        return context
+    }
+
+    private func write(_ changes: (ModelContext) throws -> Void) throws {
+        let context = try makeContext()
+        do {
+            try changes(context)
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    private func record(id: UUID, in context: ModelContext) throws -> StoredWorkout? {
+        var descriptor = FetchDescriptor<StoredWorkout>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 2
+        let records = try context.fetch(descriptor)
+        guard records.count <= 1 else { throw WorkoutStoreError.invalidStoredData }
+        return records.first
+    }
+
+    private func validate(_ workout: SavedWorkout) throws {
+        guard Set(workout.blocks.map(\.id)).count == workout.blocks.count,
+              workout.blocks.allSatisfy({ $0.seconds > 0 }) else {
+            throw WorkoutStoreError.invalidWorkout
+        }
+        for block in workout.blocks {
+            if case .combination(let exercises) = block.block, exercises.count < 2 {
+                throw WorkoutStoreError.invalidWorkout
+            }
+        }
+    }
+
+    private func apply(_ workout: SavedWorkout, to record: StoredWorkout, in context: ModelContext) throws {
+        record.name = workout.name
+        record.details = workout.description
+
+        let existing = record.blocks
+        guard Set(existing.map(\.id)).count == existing.count else {
+            throw WorkoutStoreError.invalidStoredData
+        }
+        let byID = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
+        var reordered: [StoredBlock] = []
+        for (position, draft) in workout.blocks.enumerated() {
+            let kind: String
+            switch draft.block {
+            case .rest: kind = "rest"
+            case .exercise: kind = "exercise"
+            case .combination: kind = "combination"
+            }
+
+            let block: StoredBlock
+            if let saved = byID[draft.id] {
+                block = saved
+            } else {
+                block = StoredBlock(id: draft.id, position: position, seconds: draft.seconds, kind: kind)
+                context.insert(block)
+            }
+            block.position = position
+            block.seconds = draft.seconds
+            block.kind = kind
+            applyExercises(draft.block.exercises, to: block, in: context)
+            reordered.append(block)
+        }
+
+        let retained = Set(workout.blocks.map(\.id))
+        record.blocks = reordered
+        for block in existing where !retained.contains(block.id) {
+            context.delete(block)
+        }
+    }
+
+    private func applyExercises(_ exercises: [Exercise], to block: StoredBlock, in context: ModelContext) {
+        let old = block.exercises.sorted { $0.position < $1.position }
+        var reordered: [StoredExercise] = []
+        for (position, exercise) in exercises.enumerated() {
+            let item: StoredExercise
+            if position < old.count {
+                item = old[position]
+                item.exerciseID = exercise.rawValue
+                item.position = position
+            } else {
+                item = StoredExercise(position: position, exerciseID: exercise.rawValue)
+                context.insert(item)
+            }
+            reordered.append(item)
+        }
+        block.exercises = reordered
+        for item in old.dropFirst(exercises.count) {
+            context.delete(item)
+        }
+    }
+
+    private func snapshot(_ record: StoredWorkout) throws -> SavedWorkout {
+        let blocks = record.blocks.sorted { $0.position < $1.position }
+        guard blocks.map(\.position) == Array(blocks.indices) else {
+            throw WorkoutStoreError.invalidStoredData
+        }
+        let items = try blocks.map { block -> TimedWorkoutBlock in
+            let steps = block.exercises.sorted { $0.position < $1.position }
+            guard steps.map(\.position) == Array(steps.indices), block.seconds > 0 else {
+                throw WorkoutStoreError.invalidStoredData
+            }
+            let exercises = try steps.map { step -> Exercise in
+                guard let exercise = Exercise(rawValue: step.exerciseID) else {
+                    throw WorkoutStoreError.invalidStoredData
+                }
+                return exercise
+            }
+            let movement: WorkoutBlock
+            switch block.kind {
+            case "rest" where exercises.isEmpty: movement = .rest
+            case "exercise" where exercises.count == 1: movement = .exercise(exercises[0])
+            case "combination" where exercises.count > 1: movement = .combination(exercises)
+            default: throw WorkoutStoreError.invalidStoredData
+            }
+            return TimedWorkoutBlock(id: block.id, block: movement, seconds: block.seconds)
+        }
+        return SavedWorkout(id: record.id, name: record.name,
+                            description: record.details, blocks: items)
     }
 }

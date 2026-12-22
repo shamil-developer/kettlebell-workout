@@ -8,6 +8,9 @@ struct WorkoutsView: View {
     let startWorkout: (SavedWorkout) -> Void
     @WorkoutState private var workouts: [SavedWorkout] = []
     @WorkoutState private var loadFailed = false
+    @WorkoutState private var deleteCandidate: SavedWorkout? = nil
+    @WorkoutState private var confirmDelete = false
+    @WorkoutState private var deleteFailed = false
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
 
     var body: some View {
@@ -105,6 +108,22 @@ struct WorkoutsView: View {
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Start workout")
                                 .help("Start workout")
+                                Button(role: .destructive) {
+                                    deleteCandidate = workout
+                                    confirmDelete = true
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .font(.system(size: 17, weight: .medium))
+                                        .foregroundStyle(Palette.color(c.dark ? 0xEE7777 : 0xB83A3A))
+                                        .frame(width: 42)
+                                        .frame(maxHeight: .infinity)
+                                        .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
+                                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Delete workout")
+                                .help("Delete workout")
                             }
                             .fixedSize(horizontal: false, vertical: true)
                         }
@@ -122,6 +141,27 @@ struct WorkoutsView: View {
             } catch {
                 loadFailed = true
             }
+        }
+        .alert("Delete workout?", isPresented: $confirmDelete, presenting: deleteCandidate) { workout in
+            Button("Cancel", role: .cancel) { deleteCandidate = nil }
+            Button("Delete workout", role: .destructive) {
+                delete(workout)
+            }
+        } message: { workout in
+            Text("Permanently delete \(workout.name)? This cannot be undone.")
+        }
+        .alert("Unable to delete workout", isPresented: $deleteFailed) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    private func delete(_ workout: SavedWorkout) {
+        defer { deleteCandidate = nil }
+        do {
+            try WorkoutStore.local.delete(id: workout.id)
+            workouts.removeAll { $0.id == workout.id }
+        } catch {
+            deleteFailed = true
         }
     }
 }
@@ -650,6 +690,7 @@ private struct SequenceBuilderView: View {
                                     }
                                 }
                             }
+                            .modifier(CombinationScrollIndicator(colors: colors))
                             .onChange(of: exercises.count) { count in
                                 guard lastInsertedItem == item.id, count > 1 else { return }
                                 proxy.scrollTo(min(lastInsertedPosition, count - 1), anchor: .center)
@@ -717,6 +758,55 @@ private struct SequenceBuilderView: View {
         .disabled(!blocks.indices.contains(destination))
         .accessibilityLabel(Text(title))
         .help(Text(title))
+    }
+}
+
+// The indicator occupies no layout space and never receives input. Its thumb
+// represents the visible fraction of the combination, including both endpoints.
+private struct CombinationScrollIndicator: ViewModifier {
+    private struct Metrics: Equatable {
+        var viewport: CGFloat = 0
+        var content: CGFloat = 0
+        var offset: CGFloat = 0
+
+        var overflowing: Bool { viewport > 0 && content - viewport > 1 }
+        var fraction: CGFloat { overflowing ? viewport / content : 1 }
+        var progress: CGFloat {
+            overflowing ? min(1, max(0, offset / (content - viewport))) : 0
+        }
+    }
+
+    let colors: CatalogColors
+    @State private var metrics = Metrics()
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Metrics.self) { geometry in
+                Metrics(viewport: geometry.containerSize.width,
+                        content: geometry.contentSize.width,
+                        offset: geometry.visibleRect.minX)
+            } action: { _, newMetrics in
+                metrics = newMetrics
+            }
+            .overlay(alignment: .bottom) {
+                if metrics.overflowing {
+                    GeometryReader { geometry in
+                        let width = geometry.size.width
+                        let thumbWidth = min(width, max(18, width * metrics.fraction))
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(colors.line)
+                            Capsule()
+                                .fill(colors.secondary.opacity(0.7))
+                                .frame(width: thumbWidth)
+                                .offset(x: (width - thumbWidth) * metrics.progress)
+                        }
+                    }
+                    .frame(height: 3)
+                    .offset(y: 5)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+            }
     }
 }
 

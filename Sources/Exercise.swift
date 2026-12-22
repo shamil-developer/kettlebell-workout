@@ -1,6 +1,6 @@
 import Foundation
 
-enum Exercise: String, CaseIterable, Codable {
+enum Exercise: String, CaseIterable {
     case swing, squat, deadlift, press, row
     case bottomsUpClean
     case clean

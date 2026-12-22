@@ -29,6 +29,8 @@ private struct HomeWindow: View {
 
     @RouteState private var page: Page = .home
     @RouteState private var hasOpenedCatalog = false
+    @RouteState private var pendingPlaybackDestination: Page? = nil
+    @RouteState private var playbackNavigationRequest = 0
 
     private var inCatalog: Bool {
         switch page { case .exercises, .detail: true; default: false }
@@ -42,14 +44,13 @@ private struct HomeWindow: View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 sidebarItem("Home", icon: "house", selected: page == .home) {
-                    page = .home
+                    navigate(to: .home)
                 }
                 sidebarItem("Exercises", icon: "figure.strengthtraining.functional", selected: inCatalog) {
-                    hasOpenedCatalog = true
-                    page = .exercises
+                    navigate(to: .exercises)
                 }
                 sidebarItem("Workouts", icon: "list.bullet.clipboard", selected: inWorkouts) {
-                    page = .workouts
+                    navigate(to: .workouts)
                 }
                 Spacer(minLength: 0)
             }
@@ -86,11 +87,31 @@ private struct HomeWindow: View {
                 case .editWorkout(let workout):
                     NewWorkoutView(workout: workout) { page = .workouts }
                 case .startWorkout(let workout):
-                    WorkoutPlaybackView(workout: workout) { page = .workouts }
+                    WorkoutPlaybackView(workout: workout,
+                                        navigationRequest: playbackNavigationRequest,
+                                        cancelNavigation: { pendingPlaybackDestination = nil }) {
+                        let destination = pendingPlaybackDestination ?? .workouts
+                        pendingPlaybackDestination = nil
+                        show(destination)
+                    }
                 }
             }
         }
         .frame(minWidth: 660, minHeight: 420)
+    }
+
+    private func navigate(to destination: Page) {
+        if case .startWorkout = page {
+            pendingPlaybackDestination = destination
+            playbackNavigationRequest += 1
+        } else {
+            show(destination)
+        }
+    }
+
+    private func show(_ destination: Page) {
+        if destination == .exercises { hasOpenedCatalog = true }
+        page = destination
     }
 
     private func sidebarItem(_ title: LocalizedStringKey, icon: String, selected: Bool,

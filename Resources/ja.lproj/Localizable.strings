@@ -200,3 +200,8 @@
 "exercise.group.upperBody" = "背中と腕";
 "exercise.group.core" = "体幹";
 "exercise.group.complex" = "複合動作";
+
+"Delete workout" = "ワークアウトを削除";
+"Delete workout?" = "ワークアウトを削除しますか？";
+"Permanently delete %@? This cannot be undone." = "%@を完全に削除しますか？この操作は取り消せません。";
+"Unable to delete workout" = "ワークアウトを削除できませんでした";

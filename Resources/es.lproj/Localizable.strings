@@ -200,3 +200,8 @@
 "exercise.group.upperBody" = "Espalda y brazos";
 "exercise.group.core" = "Zona media";
 "exercise.group.complex" = "Movimientos complejos";
+
+"Delete workout" = "Eliminar entrenamiento";
+"Delete workout?" = "¿Eliminar entrenamiento?";
+"Permanently delete %@? This cannot be undone." = "¿Eliminar %@ definitivamente? Esta acción no se puede deshacer.";
+"Unable to delete workout" = "No se pudo eliminar el entrenamiento";

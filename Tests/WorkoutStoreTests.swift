@@ -2,10 +2,23 @@ import Foundation
 
 @main
 struct WorkoutStoreTests {
+    @MainActor
     static func main() throws {
+        if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--reopen-acceptance" {
+            let reopened = try WorkoutStore(fileURL: URL(fileURLWithPath: CommandLine.arguments[2])).load()
+            precondition(reopened == [acceptanceWorkout()])
+            precondition(reopened[0].totalSeconds == 90)
+            print("PASS: independent process reopened exact workout IDs, order, and 90-second duration")
+            return
+        }
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("workout-store-test-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = WorkoutStore(fileURL: directory.appendingPathComponent("workouts.json"))
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // A legacy file is deliberately ignored, never imported or overwritten.
+        let unusedLegacy = directory.appendingPathComponent("workouts.json")
+        let legacyBytes = Data("unrelated old storage".utf8)
+        try legacyBytes.write(to: unusedLegacy)
+        let store = WorkoutStore(fileURL: directory.appendingPathComponent("workouts.store"))
         let empty = try store.load()
         precondition(empty.isEmpty, "A new store must be empty")
 
@@ -78,13 +91,13 @@ struct WorkoutStoreTests {
         for item in Exercise.allCases {
             precondition(item.sequence.frames.contains { $0.name == item.preview })
         }
-        let legacyExercise = try JSONDecoder().decode(WorkoutBlock.self, from: Data(#"{"exercise":{"_0":"swing"}}"#.utf8))
-        let legacyRest = try JSONDecoder().decode(WorkoutBlock.self, from: Data(#"{"rest":{}}"#.utf8))
-        precondition(legacyExercise == .exercise(.swing) && legacyRest == .rest)
         for lang in ["en", "ru", "de", "es", "fr", "ja", "pt", "zh-Hans"] {
             let localData = try Data(contentsOf: URL(fileURLWithPath: "Resources/\(lang).lproj/Localizable.strings"))
             guard let strings = try PropertyListSerialization.propertyList(from: localData, options: [], format: nil) as? [String: String] else {
                 fatalError("Invalid strings for \(lang)")
+            }
+            for key in ["Delete workout", "Delete workout?", "Permanently delete %@? This cannot be undone.", "Unable to delete workout"] {
+                precondition(strings[key]?.isEmpty == false, "Missing \(lang): \(key)")
             }
             for group in ExerciseGroup.allCases {
                 precondition(strings[group.title]?.isEmpty == false, "Missing \(lang): \(group.title)")
@@ -109,15 +122,102 @@ struct WorkoutStoreTests {
         let firstNewStarts = Double(Exercise.swing.sequence.durationMilliseconds) / 1000
         precondition(expandedCombination.animation(at: firstNewStarts + 0.001)?.exercise == .bottomsUpClean)
 
-        let corrupt = Data("invalid JSON".utf8)
-        try corrupt.write(to: store.fileURL)
+        // Update only this workout's records, including stable block IDs, exercise
+        // order changes, new blocks, and removal of old blocks.
+        let expandedBlock = expandedWorkout.blocks[0]
+        let modifiedExpanded = SavedWorkout(id: expandedWorkout.id, name: "Edited expansion",
+            description: "New order", blocks: [
+                TimedWorkoutBlock(id: expandedBlock.id, block: .combination([.cleanSquatPress, .swing, .swing]), seconds: 45),
+                TimedWorkoutBlock(block: .rest, seconds: 15),
+                TimedWorkoutBlock(block: .exercise(.row), seconds: 30)
+            ])
+        try store.update(modifiedExpanded)
+        let modifiedRestored = try store.load()
+        precondition(modifiedRestored.dropLast() == expandedRestored.dropLast())
+        precondition(modifiedRestored.last == modifiedExpanded)
+        precondition(modifiedExpanded.totalSeconds == 90)
+        let reduced = SavedWorkout(id: modifiedExpanded.id, name: modifiedExpanded.name,
+            description: modifiedExpanded.description,
+            blocks: [TimedWorkoutBlock(id: expandedBlock.id, block: .exercise(.row), seconds: 20)])
+        try store.update(reduced)
+        let reducedRestored = try store.load()
+        precondition(reducedRestored.dropLast() == modifiedRestored.dropLast())
+        precondition(reducedRestored.last == reduced)
+
+        // Duplicate and invalid edits cannot overwrite a training or other data.
         do {
             try store.append(second)
-            fatalError("Corrupt data must not be overwritten")
+            fatalError("Duplicate workout must not upsert an existing record")
         } catch {
-            let unchanged = try Data(contentsOf: store.fileURL)
-            precondition(unchanged == corrupt)
+            let unchanged = try store.load()
+            precondition(unchanged == reducedRestored)
         }
-        print("PASS: local workout storage, round trip, append, update, combination order and playback, corrupt-data protection")
+        let invalid = SavedWorkout(id: reduced.id, name: "Invalid", description: "",
+            blocks: [TimedWorkoutBlock(block: .combination([.swing]), seconds: 0)])
+        do {
+            try store.update(invalid)
+            fatalError("Invalid workout must not be stored")
+        } catch {
+            let unchanged = try store.load()
+            precondition(unchanged == reducedRestored)
+        }
+        // Delete first, middle and last records without changing remaining IDs,
+        // order, block contents or durations; the compact positions must reopen.
+        var survivors = reducedRestored
+        let middle = survivors.remove(at: 1)
+        try store.delete(id: middle.id)
+        let afterMiddle = try WorkoutStore(fileURL: store.fileURL).load()
+        precondition(afterMiddle == survivors)
+        do {
+            try store.delete(id: middle.id)
+            fatalError("A missing workout cannot be deleted twice")
+        } catch {
+            let unchanged = try store.load()
+            precondition(unchanged == survivors)
+        }
+        let first = survivors.removeFirst()
+        try store.delete(id: first.id)
+        let afterFirst = try WorkoutStore(fileURL: store.fileURL).load()
+        precondition(afterFirst == survivors)
+        let last = survivors.removeLast()
+        try store.delete(id: last.id)
+        let afterLast = try store.load()
+        precondition(afterLast == survivors)
+        let appendedAgain = SavedWorkout(name: "Append after deletion", description: "",
+            blocks: [TimedWorkoutBlock(block: .exercise(.swing), seconds: 10)])
+        try store.append(appendedAgain)
+        survivors.append(appendedAgain)
+        let afterAppend = try WorkoutStore(fileURL: store.fileURL).load()
+        precondition(afterAppend == survivors)
+
+        let oldBytesAfter = try Data(contentsOf: unusedLegacy)
+        precondition(oldBytesAfter == legacyBytes)
+        precondition(FileManager.default.fileExists(atPath: store.fileURL.path))
+
+        // The exact acceptance workout must survive a genuinely new process.
+        let acceptanceURL = directory.appendingPathComponent("acceptance.store")
+        try WorkoutStore(fileURL: acceptanceURL).append(acceptanceWorkout())
+        let reopened = try WorkoutStore(fileURL: acceptanceURL).load()
+        precondition(reopened == [acceptanceWorkout()])
+        precondition(reopened[0].totalSeconds == 90)
+        let verifier = Process()
+        verifier.executableURL = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
+        verifier.arguments = ["--reopen-acceptance", acceptanceURL.path]
+        try verifier.run()
+        verifier.waitUntilExit()
+        precondition(verifier.terminationStatus == 0, "Store must reopen in another process")
+        print("PASS: SwiftData CRUD, isolated edits, combination order and playback, stale-file protection, independent-process persistence")
+    }
+
+    private static func acceptanceWorkout() -> SavedWorkout {
+        SavedWorkout(id: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!,
+            name: "SwiftData acceptance", description: "Test only", blocks: [
+            TimedWorkoutBlock(id: UUID(uuidString: "00000000-0000-4000-8000-000000000011")!,
+                block: .combination([.swing, .bottomsUpClean, .cleanSquatPress]), seconds: 45),
+            TimedWorkoutBlock(id: UUID(uuidString: "00000000-0000-4000-8000-000000000012")!,
+                block: .rest, seconds: 15),
+            TimedWorkoutBlock(id: UUID(uuidString: "00000000-0000-4000-8000-000000000013")!,
+                block: .exercise(.row), seconds: 30)
+        ])
     }
 }

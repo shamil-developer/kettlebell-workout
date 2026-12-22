@@ -200,3 +200,8 @@
 "exercise.group.upperBody" = "Dos et bras";
 "exercise.group.core" = "Tronc";
 "exercise.group.complex" = "Mouvements complexes";
+
+"Delete workout" = "Supprimer l’entraînement";
+"Delete workout?" = "Supprimer l’entraînement ?";
+"Permanently delete %@? This cannot be undone." = "Supprimer définitivement %@ ? Cette action est irréversible.";
+"Unable to delete workout" = "Impossible de supprimer l’entraînement";

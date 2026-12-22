@@ -200,3 +200,8 @@
 "exercise.group.upperBody" = "背部与手臂";
 "exercise.group.core" = "核心";
 "exercise.group.complex" = "复合动作";
+
+"Delete workout" = "删除训练";
+"Delete workout?" = "删除训练？";
+"Permanently delete %@? This cannot be undone." = "永久删除%@？此操作无法撤销。";
+"Unable to delete workout" = "无法删除训练";

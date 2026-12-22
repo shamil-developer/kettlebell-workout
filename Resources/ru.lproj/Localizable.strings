@@ -200,3 +200,8 @@
 "exercise.group.upperBody" = "Спина и руки";
 "exercise.group.core" = "Корпус";
 "exercise.group.complex" = "Комплексные движения";
+
+"Delete workout" = "Удалить тренировку";
+"Delete workout?" = "Удалить тренировку?";
+"Permanently delete %@? This cannot be undone." = "Удалить тренировку «%@» навсегда? Это действие нельзя отменить.";
+"Unable to delete workout" = "Не удалось удалить тренировку";

@@ -9,7 +9,7 @@ The interface and exercise instructions follow the macOS language preference aut
 
 ## Run locally
 
-Install the Xcode Command Line Tools, then run:
+Requires macOS 27.0 or later and full Xcode 27 or newer (the Command Line Tools alone do not include the SwiftData model macros). Install Xcode, then run:
 
 ```sh
 make run
@@ -17,4 +17,4 @@ make run
 
 The catalog includes 32 single-kettlebell exercises with technique descriptions and movement animations, including swings, squats, deadlifts, presses and lunges.
 
-Exercise animations use original generated contour illustrations; see [asset attribution](Resources/ExerciseFrames/ATTRIBUTION.md).
+Workouts are saved locally using SwiftData. Exercise animations use original generated contour illustrations; see [asset attribution](Resources/ExerciseFrames/ATTRIBUTION.md).
