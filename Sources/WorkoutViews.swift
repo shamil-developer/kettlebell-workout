@@ -83,41 +83,18 @@ struct NewWorkoutView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Button(action: { if step == 1 { goBack() } else { step = 1 } }) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(c.secondary)
-                        .frame(width: 26, height: 30)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Workouts")
-                .help("Workouts")
-                .keyboardShortcut(.cancelAction)
+            HStack {
                 Text("New workout")
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(c.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text(LocalizedStringKey(step == 1 ? "Step 1 of 3" : "Step 2 of 3"))
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(c.secondary)
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 18)
             Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    HStack(spacing: 5) {
-                        ForEach(0..<3, id: \.self) { index in
-                            Capsule()
-                                .fill(index < step ? c.accent : c.line)
-                                .frame(height: 4)
-                        }
-                    }
-                    .accessibilityHidden(true)
-
                     if step == 1 {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Name")
@@ -147,21 +124,7 @@ struct NewWorkoutView: View {
                             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(c.line, lineWidth: 1))
                             .accessibilityLabel("Description (optional)")
                     }
-                    HStack {
-                        Spacer()
-                        Button(action: { step = 2 }) {
-                            HStack(spacing: 10) {
-                                Text("Next")
-                                    .font(.system(size: 13, weight: .semibold))
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                        .buttonStyle(WorkoutNextButtonStyle(colors: c))
-                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                    } else {
+                    } else if step == 2 {
                         SequenceBuilderView(blocks: blocks, insert: { block, index in
                             blocks.insert(TimedWorkoutBlock(block: block), at: index)
                         }, move: moveBlock, remove: { id in
@@ -169,6 +132,8 @@ struct NewWorkoutView: View {
                         }, updateDuration: { id, seconds in
                             if let index = blocks.firstIndex(where: { $0.id == id }) { blocks[index].seconds = seconds }
                         }, colors: c)
+                    } else {
+                        WorkoutReviewView(name: name, description: description, blocks: blocks, colors: c)
                     }
                 }
                 .frame(maxWidth: step == 1 ? 460 : 508, alignment: .leading)
@@ -177,9 +142,77 @@ struct NewWorkoutView: View {
                 .padding(.bottom, 28)
                 .frame(maxWidth: .infinity, alignment: .center)
             }
-            CatalogFooter(colors: c)
+            .id(step)
+            navigationBar
+
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(c.canvas)
+    }
+
+    private var navigationBar: some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
+            HStack(spacing: 12) {
+                Button {
+                    if step == 1 { goBack() } else { step -= 1 }
+                } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: step == 1 ? "xmark" : "chevron.left")
+                            .font(.system(size: 11, weight: .semibold))
+                            .accessibilityHidden(true)
+                        Text(LocalizedStringKey(step == 1 ? "Exit" : "Back"))
+                            .font(.system(size: 13, weight: .medium))
+                    }
+                    .foregroundStyle(c.ink)
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(c.panel, in: RoundedRectangle(cornerRadius: 5))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(c.line, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                .frame(width: 120, alignment: .leading)
+
+                Spacer(minLength: 4)
+                VStack(spacing: 7) {
+                    Text(LocalizedStringKey(step == 1 ? "Step 1 of 3" : step == 2 ? "Step 2 of 3" : "Step 3 of 3"))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(c.secondary)
+                    HStack(spacing: 4) {
+                        ForEach(0..<3, id: \.self) { index in
+                            Capsule()
+                                .fill(index < step ? c.accent : c.line)
+                                .frame(height: 4)
+                        }
+                    }
+                    .accessibilityHidden(true)
+                }
+                .frame(width: 128)
+                Spacer(minLength: 4)
+
+                Button {
+                    if step < 3 { step += 1 }
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(LocalizedStringKey(step == 3 ? "Save" : "Next"))
+                            .font(.system(size: 13, weight: .semibold))
+                        if step < 3 {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .semibold))
+                                .accessibilityHidden(true)
+                        }
+                    }
+                }
+                .buttonStyle(WorkoutNextButtonStyle(colors: c, preview: step == 3))
+                .disabled(step == 3 || (step == 1 && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) || (step == 2 && blocks.isEmpty))
+                .frame(width: 120, alignment: .trailing)
+            }
+            .frame(maxWidth: 508)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity)
+        }
         .background(c.canvas)
     }
 
@@ -190,17 +223,120 @@ struct NewWorkoutView: View {
 }
 
 
+private struct WorkoutReviewView: View {
+    let name: String
+    let description: String
+    let blocks: [TimedWorkoutBlock]
+    let colors: CatalogColors
+
+    private var total: Int { blocks.reduce(0) { $0 + $1.seconds } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Name")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(colors.secondary)
+                    Text(name)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(colors.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    if !description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(description)
+                            .font(.system(size: 14))
+                            .foregroundStyle(colors.secondary)
+                    }
+                }
+                Spacer(minLength: 12)
+                VStack(alignment: .trailing, spacing: 8) {
+                    Text("Total duration")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(colors.secondary)
+                    Text(String(format: "%02d:%02d", total / 60, total % 60))
+                        .font(.system(size: 20, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(colors.ink)
+                }
+                .fixedSize()
+            }
+            .padding(16)
+            .background(colors.panel, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(colors.line, lineWidth: 1))
+
+            Text("Workout sequence")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(colors.ink)
+                .accessibilityAddTraits(.isHeader)
+
+            VStack(spacing: 8) {
+                ForEach(Array(blocks.enumerated()), id: \.element.id) { index, item in
+                    HStack(spacing: 8) {
+                        HStack(spacing: 6) {
+                            RoundedRectangle(cornerRadius: 1)
+                                .fill(item.block.accent(in: colors))
+                                .frame(width: 3, height: 28)
+                                .accessibilityHidden(true)
+                            Text(String(format: "%02d", index + 1))
+                                .font(.system(size: 15, weight: .medium))
+                                .monospacedDigit()
+                                .foregroundStyle(colors.ink)
+                        }
+                        .frame(width: 48, height: 52)
+                        .background(colors.canvas, in: RoundedRectangle(cornerRadius: 5))
+                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(colors.line, lineWidth: 1))
+
+                        HStack(spacing: 12) {
+                            Image(systemName: item.block.icon)
+                                .font(.system(size: 16, weight: .medium))
+                                .foregroundStyle(item.block.accent(in: colors))
+                                .frame(width: 24)
+                                .accessibilityHidden(true)
+                            Text(item.block.title)
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(colors.ink)
+                            Spacer(minLength: 6)
+                        }
+                        .padding(.horizontal, 13)
+                        .frame(height: 52)
+                        .background(colors.panel, in: RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(colors.line, lineWidth: 1))
+
+                        ZStack(alignment: .bottomTrailing) {
+                            Text(String(item.seconds))
+                                .font(.system(size: 15, weight: .medium))
+                                .monospacedDigit()
+                                .foregroundStyle(colors.ink)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            Text("sec")
+                                .font(.system(size: 9, weight: .medium))
+                                .foregroundStyle(colors.secondary)
+                                .padding(.bottom, 4)
+                                .padding(.trailing, 5)
+                        }
+                        .frame(width: 66, height: 52)
+                        .background(colors.canvas, in: RoundedRectangle(cornerRadius: 5))
+                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(colors.line, lineWidth: 1))
+                    }
+                }
+            }
+        }
+    }
+}
+
 private struct WorkoutNextButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     let colors: CatalogColors
+    var preview = false
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(enabled ? Palette.color(0x191919) : colors.secondary)
+        let highlighted = enabled || preview
+        return configuration.label
+            .foregroundStyle(highlighted ? Palette.color(0x191919) : colors.secondary)
             .padding(.horizontal, 14)
             .frame(height: 32)
-            .background(enabled ? colors.accent : colors.panel, in: RoundedRectangle(cornerRadius: 5))
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(enabled ? Color.clear : colors.line, lineWidth: 1))
+            .background(highlighted ? colors.accent : colors.panel, in: RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(highlighted ? Color.clear : colors.line, lineWidth: 1))
             .opacity(configuration.isPressed ? 0.82 : 1)
     }
 }
