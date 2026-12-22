@@ -5,8 +5,6 @@ private typealias PlaybackState<Value> = SwiftUI.State<Value>
 
 struct WorkoutPlaybackView: View {
     let workout: SavedWorkout
-    let navigationRequest: Int
-    let cancelNavigation: () -> Void
     let exit: () -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,11 +15,8 @@ struct WorkoutPlaybackView: View {
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
     private var restBlocks: [Bool] { workout.blocks.map { if case .rest = $0.block { return true }; return false } }
 
-    init(workout: SavedWorkout, navigationRequest: Int, cancelNavigation: @escaping () -> Void,
-         exit: @escaping () -> Void) {
+    init(workout: SavedWorkout, exit: @escaping () -> Void) {
         self.workout = workout
-        self.navigationRequest = navigationRequest
-        self.cancelNavigation = cancelNavigation
         self.exit = exit
         _playback = PlaybackState(initialValue: WorkoutPlayback(durations: workout.blocks.map(\.seconds)))
     }
@@ -134,7 +129,6 @@ struct WorkoutPlaybackView: View {
                     playback.togglePause(at: ProcessInfo.processInfo.systemUptime)
                 }
                 resumeAfterCancel = false
-                cancelNavigation()
             }
             Button("End workout", role: .destructive, action: exit)
         } message: {
@@ -162,7 +156,6 @@ struct WorkoutPlaybackView: View {
                 }
             }
         }
-        .onChange(of: navigationRequest) { _, _ in requestExit() }
         .onDisappear { WorkoutSound.stop() }
     }
 

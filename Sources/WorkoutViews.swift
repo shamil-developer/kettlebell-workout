@@ -4,6 +4,7 @@ import AppKit
 struct WorkoutsView: View {
     @Environment(\.colorScheme) private var scheme
     let openWorkout: () -> Void
+    let openCatalog: () -> Void
     let editWorkout: (SavedWorkout) -> Void
     let startWorkout: (SavedWorkout) -> Void
     @WorkoutState private var workouts: [SavedWorkout] = []
@@ -15,21 +16,27 @@ struct WorkoutsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 16) {
-                Text("Workouts")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(c.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 12)
+            HStack(spacing: 10) {
                 Button(action: openWorkout) {
-                    Label("New workout", systemImage: "plus")
-                        .font(.system(size: 13, weight: .semibold))
+                    Label("Create", systemImage: "plus")
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.color(0x191919))
-                        .padding(.horizontal, 13)
-                        .padding(.vertical, 8)
-                        .background(c.accent, in: RoundedRectangle(cornerRadius: 5))
+                        .padding(.horizontal, 18)
+                        .frame(height: 38)
+                        .background(c.accent, in: RoundedRectangle(cornerRadius: 6))
                 }
                 .buttonStyle(.plain)
+                Button(action: openCatalog) {
+                    Label("Exercises", systemImage: "figure.strengthtraining.functional")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(c.ink)
+                        .padding(.horizontal, 18)
+                        .frame(height: 38)
+                        .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 18)

@@ -26,46 +26,66 @@ struct ExerciseCatalogView: View {
     @CatalogState private var hoveredExercise: Exercise? = nil
     @CatalogState private var hoverLocation: CGPoint? = nil
     let isActive: Bool
+    let goBack: () -> Void
     let openExercise: (Exercise) -> Void
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
 
     var body: some View {
-        GeometryReader { viewport in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("EXERCISES")
-                            .font(.system(size: 34, weight: .heavy))
-                            .foregroundStyle(c.ink)
-                            .accessibilityAddTraits(.isHeader)
-                        Text("Explore movements and learn the technique.")
-                            .font(.system(size: 15))
-                            .foregroundStyle(c.secondary)
-                    }
+        VStack(spacing: 0) {
+            HStack {
+                Button(action: goBack) {
+                    Label("Back", systemImage: "chevron.left")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(c.ink)
+                        .padding(.horizontal, 14)
+                        .frame(height: 38)
+                        .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 28)
+            .padding(.vertical, 18)
+            Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
+            GeometryReader { viewport in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("EXERCISES")
+                                .font(.system(size: 34, weight: .heavy))
+                                .foregroundStyle(c.ink)
+                                .accessibilityAddTraits(.isHeader)
+                            Text("Explore movements and learn the technique.")
+                                .font(.system(size: 15))
+                                .foregroundStyle(c.secondary)
+                        }
 
-                    Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
-                    ForEach(ExerciseGroup.allCases, id: \.self) { group in
-                        Text(LocalizedStringKey(group.title))
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(c.secondary)
-                            .accessibilityAddTraits(.isHeader)
-                            .padding(.top, 4)
-                        ForEach(group.exercises, id: \.self) { exercise in
-                            exerciseCard(exercise)
-                            Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
+                        Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
+                        ForEach(ExerciseGroup.allCases, id: \.self) { group in
+                            Text(LocalizedStringKey(group.title))
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(c.secondary)
+                                .accessibilityAddTraits(.isHeader)
+                                .padding(.top, 4)
+                            ForEach(group.exercises, id: \.self) { exercise in
+                                exerciseCard(exercise)
+                                Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
+                            }
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(32)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(32)
-            }
-            .onPreferenceChange(CatalogHoverBounds.self) { bounds in
-                // Scrolling can move a row away from a stationary pointer.
-                // Stop its player even when AppKit has not sent a hover exit.
-                guard let bounds, let hoverLocation else { return }
-                let visibleBounds = bounds.intersection(viewport.frame(in: .global))
-                if visibleBounds.isNull || !visibleBounds.contains(hoverLocation) {
-                    clearHover()
+                .onPreferenceChange(CatalogHoverBounds.self) { bounds in
+                    // Scrolling can move a row away from a stationary pointer.
+                    // Stop its player even when AppKit has not sent a hover exit.
+                    guard let bounds, let hoverLocation else { return }
+                    let visibleBounds = bounds.intersection(viewport.frame(in: .global))
+                    if visibleBounds.isNull || !visibleBounds.contains(hoverLocation) {
+                        clearHover()
+                    }
                 }
             }
         }
