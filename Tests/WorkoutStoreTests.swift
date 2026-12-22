@@ -63,6 +63,52 @@ struct WorkoutStoreTests {
         precondition(WorkoutBlock.rest.animation(at: 2) == nil)
         precondition(WorkoutBlock.exercise(.swing).animation(at: 8)?.elapsed == 8)
 
+
+        // The entire catalog must survive saved-workout round trips without
+        // changing the stable identities of the original five exercises.
+        precondition(Array(Exercise.allCases.prefix(5)).map(\.rawValue) == ["swing", "squat", "deadlift", "press", "row"])
+        precondition(Exercise.allCases.count == FrameSequence.catalog.count)
+        let groupedExercises = ExerciseGroup.allCases.flatMap(\.exercises)
+        precondition(ExerciseGroup.allCases.count == 7)
+        precondition(groupedExercises.count == Exercise.allCases.count)
+        precondition(Set(groupedExercises).count == groupedExercises.count)
+        precondition(Set(groupedExercises) == Set(Exercise.allCases))
+        precondition(ExerciseGroup.allCases.map { $0.exercises.count } == [5, 6, 9, 4, 3, 2, 3])
+        precondition(Set(Exercise.allCases.map { $0.sequence.folder }) == Set(FrameSequence.catalog.map(\.folder)))
+        for item in Exercise.allCases {
+            precondition(item.sequence.frames.contains { $0.name == item.preview })
+        }
+        let legacyExercise = try JSONDecoder().decode(WorkoutBlock.self, from: Data(#"{"exercise":{"_0":"swing"}}"#.utf8))
+        let legacyRest = try JSONDecoder().decode(WorkoutBlock.self, from: Data(#"{"rest":{}}"#.utf8))
+        precondition(legacyExercise == .exercise(.swing) && legacyRest == .rest)
+        for lang in ["en", "ru", "de", "es", "fr", "ja", "pt", "zh-Hans"] {
+            let localData = try Data(contentsOf: URL(fileURLWithPath: "Resources/\(lang).lproj/Localizable.strings"))
+            guard let strings = try PropertyListSerialization.propertyList(from: localData, options: [], format: nil) as? [String: String] else {
+                fatalError("Invalid strings for \(lang)")
+            }
+            for group in ExerciseGroup.allCases {
+                precondition(strings[group.title]?.isEmpty == false, "Missing \(lang): \(group.title)")
+            }
+            for item in Exercise.allCases.dropFirst(5) {
+                for key in [item.title, item.subtitle, item.summary, item.technique, item.techniqueReferenceTitle] {
+                    precondition(strings[key]?.isEmpty == false, "Missing \(lang): \(key)")
+                }
+            }
+        }
+        let fullCatalog = SavedWorkout(name: "All exercises", description: "", blocks:
+            Exercise.allCases.map { TimedWorkoutBlock(block: .exercise($0), seconds: 15) })
+        try store.append(fullCatalog)
+        let fullCatalogRestored = try store.load()
+        precondition(fullCatalogRestored.last == fullCatalog)
+        let expandedCombination = WorkoutBlock.combination([.swing, .bottomsUpClean, .cleanSquatPress])
+        let expandedWorkout = SavedWorkout(name: "Expanded combination", description: "", blocks:
+            [TimedWorkoutBlock(block: expandedCombination, seconds: 20)])
+        try store.append(expandedWorkout)
+        let expandedRestored = try store.load()
+        precondition(expandedRestored.last == expandedWorkout)
+        let firstNewStarts = Double(Exercise.swing.sequence.durationMilliseconds) / 1000
+        precondition(expandedCombination.animation(at: firstNewStarts + 0.001)?.exercise == .bottomsUpClean)
+
         let corrupt = Data("invalid JSON".utf8)
         try corrupt.write(to: store.fileURL)
         do {
@@ -72,6 +118,6 @@ struct WorkoutStoreTests {
             let unchanged = try Data(contentsOf: store.fileURL)
             precondition(unchanged == corrupt)
         }
-        print("PASS: local workout storage, round trip, append, update and corrupt-data protection")
+        print("PASS: local workout storage, round trip, append, update, combination order and playback, corrupt-data protection")
     }
 }

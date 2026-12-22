@@ -28,6 +28,7 @@ private struct HomeWindow: View {
     @Environment(\.colorScheme) private var scheme
 
     @RouteState private var page: Page = .home
+    @RouteState private var hasOpenedCatalog = false
 
     private var inCatalog: Bool {
         switch page { case .exercises, .detail: true; default: false }
@@ -44,6 +45,7 @@ private struct HomeWindow: View {
                     page = .home
                 }
                 sidebarItem("Exercises", icon: "figure.strengthtraining.functional", selected: inCatalog) {
+                    hasOpenedCatalog = true
                     page = .exercises
                 }
                 sidebarItem("Workouts", icon: "list.bullet.clipboard", selected: inWorkouts) {
@@ -60,21 +62,32 @@ private struct HomeWindow: View {
                 .fill(Palette.color(scheme == .dark ? 0x424242 : 0xCDCCC6))
                 .frame(width: 1)
                 .accessibilityHidden(true)
-            switch page {
-            case .home:
-                HomeView()
-            case .exercises:
-                ExerciseCatalogView { page = .detail($0) }
-            case .detail(let exercise):
-                ExerciseDetailView(exercise: exercise) { page = .exercises }
-            case .workouts:
-                WorkoutsView(openWorkout: { page = .newWorkout }, editWorkout: { page = .editWorkout($0) }, startWorkout: { page = .startWorkout($0) })
-            case .newWorkout:
-                NewWorkoutView { page = .workouts }
-            case .editWorkout(let workout):
-                NewWorkoutView(workout: workout) { page = .workouts }
-            case .startWorkout(let workout):
-                WorkoutPlaybackView(workout: workout) { page = .workouts }
+            ZStack {
+                // Once opened, keep the native scroll view mounted for the
+                // lifetime of this window. Its exact offset survives any route.
+                if hasOpenedCatalog {
+                    ExerciseCatalogView(isActive: page == .exercises) { page = .detail($0) }
+                        .opacity(page == .exercises ? 1 : 0)
+                        .allowsHitTesting(page == .exercises)
+                        .accessibilityHidden(page != .exercises)
+                        .disabled(page != .exercises)
+                }
+                switch page {
+                case .home:
+                    HomeView()
+                case .exercises:
+                    EmptyView()
+                case .detail(let exercise):
+                    ExerciseDetailView(exercise: exercise) { page = .exercises }
+                case .workouts:
+                    WorkoutsView(openWorkout: { page = .newWorkout }, editWorkout: { page = .editWorkout($0) }, startWorkout: { page = .startWorkout($0) })
+                case .newWorkout:
+                    NewWorkoutView { page = .workouts }
+                case .editWorkout(let workout):
+                    NewWorkoutView(workout: workout) { page = .workouts }
+                case .startWorkout(let workout):
+                    WorkoutPlaybackView(workout: workout) { page = .workouts }
+                }
             }
         }
         .frame(minWidth: 660, minHeight: 420)

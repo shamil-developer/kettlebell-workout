@@ -10,13 +10,27 @@ struct CatalogColors {
     var accent: Color { Palette.color(0xE95C25) }
 }
 
+private typealias CatalogState<Value> = SwiftUI.State<Value>
+
+private struct CatalogHoverBounds: PreferenceKey {
+    static let defaultValue: CGRect? = nil
+
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
+        value = nextValue() ?? value
+    }
+}
+
 struct ExerciseCatalogView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @CatalogState private var hoveredExercise: Exercise? = nil
+    @CatalogState private var hoverLocation: CGPoint? = nil
+    let isActive: Bool
     let openExercise: (Exercise) -> Void
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
 
     var body: some View {
-        VStack(spacing: 0) {
+        GeometryReader { viewport in
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -30,49 +44,161 @@ struct ExerciseCatalogView: View {
                     }
 
                     Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
-                    ForEach(Exercise.allCases, id: \.self) { exercise in
-                    Button(action: { openExercise(exercise) }) {
-                        HStack(spacing: 20) {
-                            if let image = FramePlayer.artwork(folder: exercise.sequence.folder, name: exercise.preview) {
-                                Image(nsImage: image)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .padding(8)
-                                    .frame(width: 116, height: 116)
-                                    .background(Palette.color(0x222222))
-                                    .accessibilityHidden(true)
-                            }
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(LocalizedStringKey(exercise.title))
-                                    .font(.system(size: 20, weight: .semibold))
-                                    .foregroundStyle(c.ink)
-                                Text(LocalizedStringKey(exercise.subtitle))
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(c.secondary)
-                                Text(LocalizedStringKey(exercise.summary))
-                                    .font(.system(size: 14))
-                                    .foregroundStyle(c.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            Spacer(minLength: 8)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(c.secondary)
-                                .accessibilityHidden(true)
+                    ForEach(ExerciseGroup.allCases, id: \.self) { group in
+                        Text(LocalizedStringKey(group.title))
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(c.secondary)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.top, 4)
+                        ForEach(group.exercises, id: \.self) { exercise in
+                            exerciseCard(exercise)
+                            Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
                         }
-                        .padding(.vertical, 4)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(32)
             }
+            .onPreferenceChange(CatalogHoverBounds.self) { bounds in
+                // Scrolling can move a row away from a stationary pointer.
+                // Stop its player even when AppKit has not sent a hover exit.
+                guard let bounds, let hoverLocation else { return }
+                let visibleBounds = bounds.intersection(viewport.frame(in: .global))
+                if visibleBounds.isNull || !visibleBounds.contains(hoverLocation) {
+                    clearHover()
+                }
+            }
+        }
+        .onChange(of: isActive) { active in
+            if !active { clearHover() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(c.canvas)
+    }
+
+    private func clearHover() {
+        hoveredExercise = nil
+        hoverLocation = nil
+    }
+
+    private func exerciseCard(_ exercise: Exercise) -> some View {
+        let hovered = isActive && hoveredExercise == exercise
+        return Button(action: {
+            clearHover()
+            openExercise(exercise)
+        }) {
+            HStack(spacing: 20) {
+                CatalogArtwork(exercise: exercise, animated: hovered && !reduceMotion)
+                    .frame(width: 116, height: 116)
+                    .background(Palette.color(0x222222))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(LocalizedStringKey(exercise.title))
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(c.ink)
+                    Text(LocalizedStringKey(exercise.subtitle))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(c.secondary)
+                    Text(LocalizedStringKey(exercise.summary))
+                        .font(.system(size: 14))
+                        .foregroundStyle(c.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(c.secondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background {
+            RoundedRectangle(cornerRadius: 5)
+                .fill(hovered ? c.panel : Color.clear)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 5)
+                        .strokeBorder(hovered ? c.line : Color.clear, lineWidth: 1)
+                }
+                .padding(-6)
+                .accessibilityHidden(true)
+        }
+        .background {
+            if hovered {
+                GeometryReader { geometry in
+                    Color.clear.preference(key: CatalogHoverBounds.self,
+                                           value: geometry.frame(in: .global))
+                }
+            }
+        }
+        .onContinuousHover(coordinateSpace: .global) { phase in
+            switch phase {
+            case .active(let location):
+                guard isActive else { return }
+                hoveredExercise = exercise
+                hoverLocation = location
+            case .ended:
+                if hoveredExercise == exercise { clearHover() }
+            }
+        }
+    }
+}
+
+/// The hover player sleeps until each asset's actual frame boundary rather than
+/// ticking all catalog cards. Removing this branch cancels its task immediately;
+/// the ordinary preview has no animation clock.
+private struct CatalogArtwork: View {
+    let exercise: Exercise
+    let animated: Bool
+
+    var body: some View {
+        if animated {
+            CatalogHoverPlayer(exercise: exercise)
+        } else {
+            artwork(exercise.preview)
+        }
+    }
+
+    @ViewBuilder
+    private func artwork(_ name: String) -> some View {
+        if let image = FramePlayer.artwork(folder: exercise.sequence.folder, name: name) {
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFit()
+                .padding(8)
+        }
+    }
+}
+
+private struct CatalogHoverPlayer: View {
+    let exercise: Exercise
+    @CatalogState private var frameName: String? = nil
+
+    var body: some View {
+        Group {
+            if let image = FramePlayer.artwork(folder: exercise.sequence.folder,
+                                               name: frameName ?? exercise.preview) {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(8)
+            }
+        }
+        .task {
+            let frames = exercise.sequence.frames
+            var index = 0
+            while !Task.isCancelled {
+                let frame = frames[index]
+                frameName = frame.name
+                do {
+                    try await Task.sleep(nanoseconds: UInt64(frame.durationMilliseconds) * 1_000_000)
+                } catch {
+                    break
+                }
+                index = (index + 1) % frames.count
+            }
+        }
     }
 }
 
@@ -136,7 +262,7 @@ struct ExerciseDetailView: View {
                             .font(.system(size: 13))
                             .foregroundStyle(c.secondary)
                     }
-                    Link("Technique reference: American Council on Exercise", destination: exercise.techniqueURL)
+                    Link(LocalizedStringKey(exercise.techniqueReferenceTitle), destination: exercise.techniqueURL)
                         .font(.system(size: 12))
                         .foregroundStyle(c.ink)
                 }

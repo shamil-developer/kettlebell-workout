@@ -24,15 +24,22 @@ struct FrameSequenceTests {
         precondition(squat.frame(atMilliseconds: 1350).name == "mid")
         precondition(squat.frame(atMilliseconds: 1600).name == "start")
 
-        for sequence in FrameSequence.catalog {
+        let original = [FrameSequence.swing, .squat, .deadlift, .press, .row]
+        for sequence in original {
             precondition(sequence.frames.map(\.name) == ["start", "mid", "end", "mid"])
+        }
+        precondition(Set(FrameSequence.catalog.map(\.folder)).count == FrameSequence.catalog.count)
+        precondition(FrameSequence.catalog.count == 32)
+        for sequence in FrameSequence.catalog {
+            precondition(sequence.frames.count >= 2)
+            precondition(sequence.frames.allSatisfy { $0.durationMilliseconds > 0 })
             var boundary = 0
             for frame in sequence.frames {
                 precondition(sequence.frame(atMilliseconds: boundary).name == frame.name)
                 boundary += frame.durationMilliseconds
             }
-            precondition(sequence.frame(atMilliseconds: boundary).name == "start")
-            for name in ["start", "mid", "end"] {
+            precondition(sequence.frame(atMilliseconds: boundary).name == sequence.frames.first?.name)
+            for name in Set(sequence.frames.map(\.name)) {
                 let path = "Resources/ExerciseFrames/\(sequence.folder)/\(name).png"
                 precondition(FileManager.default.fileExists(atPath: path), "Missing frame: \(path)")
             }
@@ -46,6 +53,6 @@ struct FrameSequenceTests {
         precondition(other.frame(atMilliseconds: 100).name == "b")
         precondition(other.frame(atMilliseconds: 799).name == "b")
         precondition(other.frame(atMilliseconds: 800).name == "a")
-        print("PASS: frame boundaries, cycle wrap, and independent exercise timing (68 assertions)")
+        print("PASS: frame boundaries, cycle wrap, and independent exercise timing (all bundled exercises)")
     }
 }
