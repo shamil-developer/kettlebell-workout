@@ -206,3 +206,7 @@
 "Delete workout?" = "Supprimer l’entraînement ?";
 "Permanently delete %@? This cannot be undone." = "Supprimer définitivement %@ ? Cette action est irréversible.";
 "Unable to delete workout" = "Impossible de supprimer l’entraînement";
+
+"exercise.difficulty.beginner" = "Difficulté technique : débutant";
+"exercise.difficulty.intermediate" = "Difficulté technique : intermédiaire";
+"exercise.difficulty.advanced" = "Difficulté technique : avancé";

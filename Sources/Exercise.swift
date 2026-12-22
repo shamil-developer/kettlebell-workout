@@ -1,5 +1,13 @@
 import Foundation
 
+/// Relative complexity of the movement technique and coordination, independent
+/// of weight, fitness, or a promise of safety for an individual.
+enum ExerciseDifficulty: String, CaseIterable {
+    case beginner, intermediate, advanced
+
+    var title: String { "exercise.difficulty.\(rawValue)" }
+}
+
 enum Exercise: String, CaseIterable {
     case swing, squat, deadlift, press, row
     case bottomsUpClean
@@ -29,6 +37,23 @@ enum Exercise: String, CaseIterable {
     case twoHandSquatPress
     case cleanPushPress
     case cleanSquatPress
+
+    var difficulty: ExerciseDifficulty {
+        switch self {
+        case .squat, .deadlift, .row, .goodMorning, .singleArmDeadlift,
+             .sumoDeadlift, .bobAndWeave, .halo, .twoHandCurl,
+             .overheadTricepsExtension, .slingshot:
+            .beginner
+        case .swing, .press, .clean, .singleArmSwing, .alternatingSwing,
+             .sumoHighPull, .singleLegDeadlift, .rackedSquat, .rackedReverseLunge,
+             .tacticalLunge, .doubleLunge, .sideLunge, .pushPress, .russianTwist,
+             .twoHandSquatPress:
+            .intermediate
+        case .bottomsUpClean, .overheadSquat, .overheadReverseLunge,
+             .bottomsUpPress, .cleanPushPress, .cleanSquatPress:
+            .advanced
+        }
+    }
 
     var sequence: FrameSequence {
         switch self {

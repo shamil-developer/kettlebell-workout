@@ -438,12 +438,16 @@ private struct WorkoutReviewView: View {
                         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(colors.line, lineWidth: 1))
 
                         HStack(spacing: 12) {
-                            Text(item.block.title)
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(colors.ink)
-                                .fixedSize(horizontal: false, vertical: true)
+                            if item.block.exercises.isEmpty {
+                                Text(item.block.title)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            } else {
+                                WorkoutExerciseNames(exercises: item.block.exercises, colors: colors)
+                            }
                             Spacer(minLength: 6)
                         }
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(colors.ink)
                         .padding(.horizontal, 13)
                         .padding(.vertical, 8)
                         .frame(minHeight: 52)
@@ -671,11 +675,15 @@ private struct SequenceBuilderView: View {
             HStack(spacing: 5) {
                 combinationButton(item.id, at: 0)
                 if exercises.count == 1 {
-                    Text(LocalizedStringKey(exercises[0].title))
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(colors.ink)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
+                    HStack(spacing: 8) {
+                        Text(LocalizedStringKey(exercises[0].title))
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(colors.ink)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                        Spacer(minLength: 0)
+                        ExerciseDifficultyBadge(difficulty: exercises[0].difficulty, colors: colors)
+                    }
                         .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52, alignment: .leading)
                         .background(colors.panel, in: RoundedRectangle(cornerRadius: 6))
@@ -734,6 +742,11 @@ private struct SequenceBuilderView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Remove exercise")
                 .help(Text(LocalizedStringKey(exercise.title)))
+            }
+            .overlay(alignment: .bottomTrailing) {
+                ExerciseDifficultyBadge(difficulty: exercise.difficulty, colors: colors, compact: true)
+                    .padding(.trailing, 3)
+                    .padding(.bottom, 4)
             }
     }
 
@@ -1011,7 +1024,10 @@ private struct WorkoutBlockPicker: View {
                 Text(block.title)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(colors.ink)
-                Spacer()
+                Spacer(minLength: 6)
+                if let exercise = block.exercises.first {
+                    ExerciseDifficultyBadge(difficulty: exercise.difficulty, colors: colors)
+                }
                 Image(systemName: "plus")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(colors.secondary)

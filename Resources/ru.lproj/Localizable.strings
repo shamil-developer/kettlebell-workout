@@ -206,3 +206,7 @@
 "Delete workout?" = "Удалить тренировку?";
 "Permanently delete %@? This cannot be undone." = "Удалить тренировку «%@» навсегда? Это действие нельзя отменить.";
 "Unable to delete workout" = "Не удалось удалить тренировку";
+
+"exercise.difficulty.beginner" = "Сложность техники: начальная";
+"exercise.difficulty.intermediate" = "Сложность техники: средняя";
+"exercise.difficulty.advanced" = "Сложность техники: высокая";

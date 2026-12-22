@@ -87,6 +87,18 @@ struct WorkoutStoreTests {
         precondition(Set(groupedExercises).count == groupedExercises.count)
         precondition(Set(groupedExercises) == Set(Exercise.allCases))
         precondition(ExerciseGroup.allCases.map { $0.exercises.count } == [5, 6, 9, 4, 3, 2, 3])
+        // Classification is a property of exercise identity, not of workout storage.
+        precondition(ExerciseDifficulty.allCases.map { difficulty in
+            Exercise.allCases.filter { $0.difficulty == difficulty }.count
+        } == [11, 15, 6])
+        precondition(Exercise.squat.difficulty == .beginner)
+        precondition(Exercise.swing.difficulty == .intermediate)
+        precondition(Exercise.halo.difficulty == .beginner)
+        precondition(Exercise.alternatingSwing.difficulty == .intermediate)
+        precondition(Exercise.cleanSquatPress.difficulty == .advanced)
+        precondition(Exercise.bottomsUpPress.difficulty == .advanced)
+        precondition(Exercise.overheadSquat.difficulty == .advanced)
+        precondition(WorkoutBlock.rest.exercises.isEmpty)
         precondition(Set(Exercise.allCases.map { $0.sequence.folder }) == Set(FrameSequence.catalog.map(\.folder)))
         for item in Exercise.allCases {
             precondition(item.sequence.frames.contains { $0.name == item.preview })
@@ -98,6 +110,9 @@ struct WorkoutStoreTests {
             }
             for key in ["Delete workout", "Delete workout?", "Permanently delete %@? This cannot be undone.", "Unable to delete workout"] {
                 precondition(strings[key]?.isEmpty == false, "Missing \(lang): \(key)")
+            }
+            for difficulty in ExerciseDifficulty.allCases {
+                precondition(strings[difficulty.title]?.isEmpty == false, "Missing \(lang): \(difficulty.title)")
             }
             for group in ExerciseGroup.allCases {
                 precondition(strings[group.title]?.isEmpty == false, "Missing \(lang): \(group.title)")

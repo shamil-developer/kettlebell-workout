@@ -125,6 +125,7 @@ struct ExerciseCatalogView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
+                ExerciseDifficultyBadge(difficulty: exercise.difficulty, colors: c)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(c.secondary)
@@ -240,11 +241,14 @@ struct ExerciseDetailView: View {
                     .buttonStyle(.plain)
                     .keyboardShortcut(.cancelAction)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(LocalizedStringKey(exercise == .swing ? "KETTLEBELL SWING" : exercise.title))
-                            .textCase(.uppercase)
-                            .font(.system(size: 32, weight: .heavy))
-                            .foregroundStyle(c.ink)
-                            .accessibilityAddTraits(.isHeader)
+                        HStack(alignment: .center, spacing: 12) {
+                            Text(LocalizedStringKey(exercise == .swing ? "KETTLEBELL SWING" : exercise.title))
+                                .textCase(.uppercase)
+                                .font(.system(size: 32, weight: .heavy))
+                                .foregroundStyle(c.ink)
+                                .accessibilityAddTraits(.isHeader)
+                            ExerciseDifficultyBadge(difficulty: exercise.difficulty, colors: c)
+                        }
                         Text(LocalizedStringKey(exercise == .swing ? "Two-handed · Hip hinge · Conditioning" : exercise.subtitle))
                             .font(.system(size: 15))
                             .foregroundStyle(c.secondary)

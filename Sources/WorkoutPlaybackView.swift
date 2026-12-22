@@ -50,27 +50,29 @@ struct WorkoutPlaybackView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(spacing: 12) {
-                            ForEach(Array(workout.blocks.enumerated()).filter { $0.offset >= playback.index }, id: \.element.id) { index, item in
-                                if index == playback.index {
-                                    activeCard(item)
-                                        .id(item.id)
-                                } else {
-                                    queuedCard(item, isNext: index == playback.index + 1)
-                                        .id(item.id)
+                GeometryReader { viewport in
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            VStack(spacing: 12) {
+                                ForEach(Array(workout.blocks.enumerated()).filter { $0.offset >= playback.index }, id: \.element.id) { index, item in
+                                    if index == playback.index {
+                                        activeCard(item, viewportHeight: viewport.size.height)
+                                            .id(item.id)
+                                    } else {
+                                        queuedCard(item, isNext: index == playback.index + 1)
+                                            .id(item.id)
+                                    }
                                 }
                             }
+                            .frame(maxWidth: 620)
+                            .padding(24)
+                            .frame(maxWidth: .infinity)
                         }
-                        .frame(maxWidth: 620)
-                        .padding(24)
-                        .frame(maxWidth: .infinity)
-                    }
-                    .onChange(of: playback.index) { index in
-                        guard workout.blocks.indices.contains(index) else { return }
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-                            proxy.scrollTo(workout.blocks[index].id, anchor: .top)
+                        .onChange(of: playback.index) { index in
+                            guard workout.blocks.indices.contains(index) else { return }
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                                proxy.scrollTo(workout.blocks[index].id, anchor: .top)
+                            }
                         }
                     }
                 }
@@ -189,20 +191,26 @@ struct WorkoutPlaybackView: View {
         String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
-    private func activeCard(_ item: TimedWorkoutBlock) -> some View {
+    private func activeCard(_ item: TimedWorkoutBlock, viewportHeight: CGFloat) -> some View {
         let elapsed = max(0, Double(item.seconds) - playback.remaining)
         let sample = item.block.animation(at: elapsed)
         return VStack(alignment: .leading, spacing: 14) {
-            Text(sample.map { NSLocalizedString($0.exercise.title, comment: "") } ?? title(item))
-                .font(.system(size: 23, weight: .semibold))
-                .foregroundStyle(c.ink)
-                .lineLimit(2)
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 10) {
+                Text(sample.map { NSLocalizedString($0.exercise.title, comment: "") } ?? title(item))
+                    .font(.system(size: 23, weight: .semibold))
+                    .foregroundStyle(c.ink)
+                    .lineLimit(2)
+                    .accessibilityAddTraits(.isHeader)
+                if let sample {
+                    ExerciseDifficultyBadge(difficulty: sample.exercise.difficulty, colors: c)
+                }
+            }
             if item.block.exercises.count > 1 {
-                Text(title(item))
+                // The composition does not change as the active movement cycles.
+                // Wrap complete names so even long combinations remain readable.
+                WorkoutExerciseNames(exercises: item.block.exercises, colors: c, compact: true)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(c.secondary)
-                    .lineLimit(2)
             }
             HStack(spacing: 18) {
                 ZStack {
@@ -218,7 +226,7 @@ struct WorkoutPlaybackView: View {
                 }
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.12), value: sample?.exercise)
                 .frame(maxWidth: .infinity)
-                .frame(height: 150)
+                .frame(height: viewportHeight < 340 ? 108 : 150)
                 .background(Palette.color(0x222222), in: RoundedRectangle(cornerRadius: 6))
                 Text(duration(playback.seconds))
                     .font(.system(size: 60, weight: .semibold, design: .rounded))
@@ -252,9 +260,15 @@ struct WorkoutPlaybackView: View {
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(c.secondary)
                 }
-                Text(title(item))
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(c.ink)
+                Group {
+                    if item.block.exercises.isEmpty {
+                        Text(title(item))
+                    } else {
+                        WorkoutExerciseNames(exercises: item.block.exercises, colors: c)
+                    }
+                }
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(c.ink)
             }
             Spacer()
             Text(duration(item.seconds))

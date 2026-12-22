@@ -206,3 +206,7 @@
 "Delete workout?" = "Delete workout?";
 "Permanently delete %@? This cannot be undone." = "Permanently delete %@? This cannot be undone.";
 "Unable to delete workout" = "Unable to delete workout";
+
+"exercise.difficulty.beginner" = "Technique difficulty: Beginner";
+"exercise.difficulty.intermediate" = "Technique difficulty: Intermediate";
+"exercise.difficulty.advanced" = "Technique difficulty: Advanced";

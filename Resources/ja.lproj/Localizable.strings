@@ -206,3 +206,7 @@
 "Delete workout?" = "ワークアウトを削除しますか？";
 "Permanently delete %@? This cannot be undone." = "%@を完全に削除しますか？この操作は取り消せません。";
 "Unable to delete workout" = "ワークアウトを削除できませんでした";
+
+"exercise.difficulty.beginner" = "技術難易度：初級";
+"exercise.difficulty.intermediate" = "技術難易度：中級";
+"exercise.difficulty.advanced" = "技術難易度：上級";

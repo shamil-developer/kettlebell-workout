@@ -206,3 +206,7 @@
 "Delete workout?" = "删除训练？";
 "Permanently delete %@? This cannot be undone." = "永久删除%@？此操作无法撤销。";
 "Unable to delete workout" = "无法删除训练";
+
+"exercise.difficulty.beginner" = "技术难度：初级";
+"exercise.difficulty.intermediate" = "技术难度：中级";
+"exercise.difficulty.advanced" = "技术难度：高级";
