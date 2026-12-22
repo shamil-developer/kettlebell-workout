@@ -164,12 +164,14 @@ struct NewWorkoutView: View {
                     } else {
                         SequenceBuilderView(blocks: blocks, insert: { block, index in
                             blocks.insert(TimedWorkoutBlock(block: block), at: index)
-                        }, move: moveBlock, updateDuration: { id, seconds in
+                        }, move: moveBlock, remove: { id in
+                            blocks.removeAll { $0.id == id }
+                        }, updateDuration: { id, seconds in
                             if let index = blocks.firstIndex(where: { $0.id == id }) { blocks[index].seconds = seconds }
                         }, colors: c)
                     }
                 }
-                .frame(maxWidth: 460, alignment: .leading)
+                .frame(maxWidth: step == 1 ? 460 : 508, alignment: .leading)
                 .padding(.horizontal, 28)
                 .padding(.top, 36)
                 .padding(.bottom, 28)
@@ -216,6 +218,7 @@ private struct SequenceBuilderView: View {
     let blocks: [TimedWorkoutBlock]
     let insert: (WorkoutBlock, Int) -> Void
     let move: (Int, Int) -> Void
+    let remove: (UUID) -> Void
     let updateDuration: (UUID, Int) -> Void
     let colors: CatalogColors
     @WorkoutState private var insertionIndex = 0
@@ -339,6 +342,21 @@ private struct SequenceBuilderView: View {
             .frame(width: 28, height: 52)
             .background(colors.canvas, in: RoundedRectangle(cornerRadius: 5))
             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(colors.line, lineWidth: 1))
+
+            Button(role: .destructive) {
+                remove(item.id)
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Palette.color(colors.dark ? 0xEE7777 : 0xB83A3A))
+                    .frame(width: 40, height: 52)
+                    .background(colors.canvas, in: RoundedRectangle(cornerRadius: 5))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(colors.line, lineWidth: 1))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Remove block")
+            .help("Remove block")
         }
     }
 
