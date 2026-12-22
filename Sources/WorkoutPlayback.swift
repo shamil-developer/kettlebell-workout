@@ -44,3 +44,25 @@ struct WorkoutPlayback {
         }
     }
 }
+
+enum WorkoutCue: Equatable {
+    case exercise, rest, preparation, complete
+
+    static func start(restBlocks: [Bool]) -> Self? {
+        restBlocks.first.map { $0 ? .rest : .exercise }
+    }
+
+    static func transition(from previous: WorkoutPlayback, to current: WorkoutPlayback, restBlocks: [Bool]) -> Self? {
+        guard !previous.paused, !current.paused, !previous.finished else { return nil }
+        if current.finished { return .complete }
+        guard restBlocks.indices.contains(current.index) else { return nil }
+        if previous.index != current.index {
+            return restBlocks[current.index] ? .rest : .exercise
+        }
+        if (1...3).contains(current.seconds),
+           current.seconds < previous.seconds {
+            return .preparation
+        }
+        return nil
+    }
+}

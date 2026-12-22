@@ -9,9 +9,11 @@ struct WorkoutPlaybackView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @PlaybackState private var playback: WorkoutPlayback
+    @AppStorage("workoutSoundEnabled") private var soundEnabled = true
     @PlaybackState private var confirmEnd = false
     @PlaybackState private var resumeAfterCancel = false
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
+    private var restBlocks: [Bool] { workout.blocks.map { if case .rest = $0.block { return true }; return false } }
 
     init(workout: SavedWorkout, exit: @escaping () -> Void) {
         self.workout = workout
@@ -87,7 +89,23 @@ struct WorkoutPlaybackView: View {
                 Spacer()
                 if !playback.finished {
                     Button {
+                        soundEnabled.toggle()
+                        if !soundEnabled { WorkoutSound.stop() }
+                    } label: {
+                        Image(systemName: soundEnabled ? "speaker.wave.2" : "speaker.slash")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(soundEnabled ? c.ink : c.secondary)
+                            .frame(width: 42, height: 38)
+                            .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
+                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(LocalizedStringKey(soundEnabled ? "Mute workout sounds" : "Unmute workout sounds")))
+                    .help(Text(LocalizedStringKey(soundEnabled ? "Mute workout sounds" : "Unmute workout sounds")))
+                    Button {
                         playback.togglePause(at: ProcessInfo.processInfo.systemUptime)
+                        if playback.paused { WorkoutSound.stop() }
                     } label: {
                         Label(playback.paused ? "Resume" : "Pause workout", systemImage: playback.paused ? "play.fill" : "pause.fill")
                             .font(.system(size: 14, weight: .semibold))
@@ -118,11 +136,17 @@ struct WorkoutPlaybackView: View {
         }
         .task {
             playback.tick(at: ProcessInfo.processInfo.systemUptime)
+            if soundEnabled, let cue = WorkoutCue.start(restBlocks: restBlocks) {
+                WorkoutSound.play(cue)
+            }
             while !Task.isCancelled && !playback.finished {
                 do { try await Task.sleep(nanoseconds: 50_000_000) } catch { return }
                 let now = ProcessInfo.processInfo.systemUptime
                 var updated = playback
                 updated.tick(at: now)
+                if soundEnabled, let cue = WorkoutCue.transition(from: playback, to: updated, restBlocks: restBlocks) {
+                    WorkoutSound.play(cue)
+                }
                 if updated.index != playback.index {
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                         playback = updated
@@ -132,6 +156,7 @@ struct WorkoutPlaybackView: View {
                 }
             }
         }
+        .onDisappear { WorkoutSound.stop() }
     }
 
     private func requestExit() {
@@ -144,6 +169,7 @@ struct WorkoutPlaybackView: View {
             playback.togglePause(at: ProcessInfo.processInfo.systemUptime)
         }
         if playback.finished { return }
+        WorkoutSound.stop()
         confirmEnd = true
     }
 

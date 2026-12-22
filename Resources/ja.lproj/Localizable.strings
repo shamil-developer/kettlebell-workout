@@ -76,3 +76,5 @@
 "Up next" = "次の種目";
 "End workout?" = "ワークアウトを終了しますか？";
 "Are you sure you want to end the workout?" = "本当にワークアウトを終了しますか？";
+"Mute workout sounds" = "効果音をオフ";
+"Unmute workout sounds" = "効果音をオン";

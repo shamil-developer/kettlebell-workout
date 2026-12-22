@@ -6,6 +6,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" .build/module-cache
 /usr/bin/plutil -lint Resources/Info.plist
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp -R Resources/ExerciseFrames "$app/Contents/Resources/"
+cp -R Resources/WorkoutSounds "$app/Contents/Resources/"
 for localization in Resources/*.lproj; do
   /usr/bin/plutil -lint "$localization/Localizable.strings"
   cp -R "$localization" "$app/Contents/Resources/"
