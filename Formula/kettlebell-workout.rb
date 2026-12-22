@@ -10,7 +10,12 @@ class KettlebellWorkout < Formula
   depends_on macos: :golden_gate
 
   def install
-    libexec.install "Kettlebell Workout.app"
+    if File.directory?("Kettlebell Workout.app")
+      libexec.install "Kettlebell Workout.app"
+    else
+      # Homebrew may unwrap the archive's single top-level app directory.
+      (libexec/"Kettlebell Workout.app").install "Contents"
+    end
     app = opt_libexec/"Kettlebell Workout.app"
     (bin/"kettlebell-workout").write <<~SH
       #!/bin/sh
