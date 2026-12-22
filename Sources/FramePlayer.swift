@@ -14,7 +14,7 @@ struct FramePlayer: View {
                     .resizable()
                     .scaledToFit()
                     .padding(16)
-                    .accessibilityLabel("Kettlebell swing movement frames")
+                    .accessibilityLabel("Exercise movement frames")
             } else {
                 Text("Illustration unavailable")
                     .foregroundStyle(.white)
@@ -27,14 +27,15 @@ struct FramePlayer: View {
     }
 
     private static let images: [String: NSImage] = {
-        let sequence = FrameSequence.swing
         var images: [String: NSImage] = [:]
-        for frame in sequence.frames {
+        for sequence in FrameSequence.catalog {
+          for frame in sequence.frames {
             let key = "\(sequence.folder)/\(frame.name)"
             guard images[key] == nil,
                   let url = Bundle.main.resourceURL?.appendingPathComponent("ExerciseFrames/\(key).png"),
                   let image = NSImage(contentsOf: url) else { continue }
             images[key] = image
+          }
         }
         return images
     }()

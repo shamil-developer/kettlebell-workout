@@ -15,4 +15,6 @@ Install the Xcode Command Line Tools, then run:
 make run
 ```
 
+The catalog includes kettlebell swings, goblet squats, Romanian deadlifts, single-arm overhead presses and single-arm bent-over rows.
+
 Exercise illustrations are licensed separately; see [asset attribution](Resources/ExerciseFrames/ATTRIBUTION.md).

@@ -22,7 +22,7 @@ enum Palette {
 
 private typealias RouteState<Value> = SwiftUI.State<Value>
 
-private enum Page { case home, exercises, swing }
+private enum Page: Equatable { case home, exercises, detail(Exercise) }
 
 private struct HomeWindow: View {
     @Environment(\.colorScheme) private var scheme
@@ -53,9 +53,9 @@ private struct HomeWindow: View {
             case .home:
                 HomeView()
             case .exercises:
-                ExerciseCatalogView { page = .swing }
-            case .swing:
-                SwingDetailView { page = .exercises }
+                ExerciseCatalogView { page = .detail($0) }
+            case .detail(let exercise):
+                ExerciseDetailView(exercise: exercise) { page = .exercises }
             }
         }
         .frame(minWidth: 660, minHeight: 420)

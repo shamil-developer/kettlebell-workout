@@ -12,7 +12,7 @@ private struct CatalogColors {
 
 struct ExerciseCatalogView: View {
     @Environment(\.colorScheme) private var scheme
-    let openSwing: () -> Void
+    let openExercise: (Exercise) -> Void
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
 
     var body: some View {
@@ -30,9 +30,10 @@ struct ExerciseCatalogView: View {
                     }
 
                     Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
-                    Button(action: openSwing) {
+                    ForEach(Exercise.allCases, id: \.self) { exercise in
+                    Button(action: { openExercise(exercise) }) {
                         HStack(spacing: 20) {
-                            if let image = FramePlayer.artwork(folder: "kettlebell-swing", name: "frame-1") {
+                            if let image = FramePlayer.artwork(folder: exercise.sequence.folder, name: exercise.preview) {
                                 Image(nsImage: image)
                                     .resizable()
                                     .scaledToFit()
@@ -42,13 +43,13 @@ struct ExerciseCatalogView: View {
                                     .accessibilityHidden(true)
                             }
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("Kettlebell swing")
+                                Text(LocalizedStringKey(exercise.title))
                                     .font(.system(size: 20, weight: .semibold))
                                     .foregroundStyle(c.ink)
-                                Text("Two-handed")
+                                Text(LocalizedStringKey(exercise.subtitle))
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(c.secondary)
-                                Text("A powerful hip hinge for full-body conditioning.")
+                                Text(LocalizedStringKey(exercise.summary))
                                     .font(.system(size: 14))
                                     .foregroundStyle(c.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -64,6 +65,7 @@ struct ExerciseCatalogView: View {
                     }
                     .buttonStyle(.plain)
                     Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(32)
@@ -75,7 +77,8 @@ struct ExerciseCatalogView: View {
     }
 }
 
-struct SwingDetailView: View {
+struct ExerciseDetailView: View {
+    let exercise: Exercise
     @Environment(\.colorScheme) private var scheme
     let goBack: () -> Void
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
@@ -92,20 +95,20 @@ struct SwingDetailView: View {
                     .buttonStyle(.plain)
                     .keyboardShortcut(.cancelAction)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("KETTLEBELL SWING")
+                        Text(LocalizedStringKey(exercise == .swing ? "KETTLEBELL SWING" : exercise.title))
+                            .textCase(.uppercase)
                             .font(.system(size: 32, weight: .heavy))
                             .foregroundStyle(c.ink)
                             .accessibilityAddTraits(.isHeader)
-                        Text("Two-handed · Hip hinge · Conditioning")
+                        Text(LocalizedStringKey(exercise == .swing ? "Two-handed · Hip hinge · Conditioning" : exercise.subtitle))
                             .font(.system(size: 15))
                             .foregroundStyle(c.secondary)
                     }
-                    FramePlayer(sequence: .swing)
+                    FramePlayer(sequence: exercise.sequence)
                         .frame(height: 260)
                         .frame(maxWidth: .infinity)
                         .background(Palette.color(0x222222))
-                    Link("Artwork: Everkinetic / Bryl Lim · CC BY-SA 4.0",
-                         destination: URL(string: "https://bryllim.github.io/workout-guide/exercises/kettlebell-swing/")!)
+                    Link(LocalizedStringKey(exercise.artworkCredit), destination: exercise.artworkURL)
                         .font(.system(size: 11))
                         .foregroundStyle(c.secondary)
 
@@ -113,14 +116,22 @@ struct SwingDetailView: View {
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(c.ink)
                         .accessibilityAddTraits(.isHeader)
+                    if exercise == .swing {
                     instruction("01", "Set up", "Stand with feet about shoulder-width apart. Grip the bell with both hands and send the hips back with a neutral spine.")
                     instruction("02", "Drive", "Extend the hips and knees. Let the bell rise to chest or shoulder height from the hip drive, not an arm lift.")
                     instruction("03", "Return", "Allow the bell to fall, then hinge at the hips as it passes between the legs. Keep the movement controlled.")
                     Text("Learn the hip hinge with a manageable weight before practicing the swing. The frame loop is a simplified movement demonstration, not a prescribed training cadence.")
                         .font(.system(size: 13))
                         .foregroundStyle(c.secondary)
-                    Link("Technique reference: American Council on Exercise",
-                         destination: URL(string: "https://www.acefitness.org/continuing-education/certified/january-2025/8788/the-ace-do-it-better-series-the-two-handed-kettlebell-swing/")!)
+                    } else {
+                        Text(LocalizedStringKey(exercise.technique))
+                            .font(.system(size: 14))
+                            .foregroundStyle(c.secondary)
+                        Text("Use a manageable weight. The frame loop illustrates positions, not a prescribed training cadence.")
+                            .font(.system(size: 13))
+                            .foregroundStyle(c.secondary)
+                    }
+                    Link("Technique reference: American Council on Exercise", destination: exercise.techniqueURL)
                         .font(.system(size: 12))
                         .foregroundStyle(c.ink)
                 }

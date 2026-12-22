@@ -23,6 +23,28 @@ struct FrameSequence {
         Frame(name: "frame-2", durationMilliseconds: 260)
     ])
 
+    static let squat = FrameSequence(folder: "kettlebell-goblet-squat", frames: [
+        Frame(name: "start", durationMilliseconds: 850),
+        Frame(name: "end", durationMilliseconds: 1100)
+    ])
+    static let deadlift = FrameSequence(folder: "kettlebell-romanian-deadlift", frames: [
+        Frame(name: "frame-3", durationMilliseconds: 650),
+        Frame(name: "frame-2", durationMilliseconds: 450),
+        Frame(name: "frame-1", durationMilliseconds: 750),
+        Frame(name: "frame-2", durationMilliseconds: 350)
+    ])
+    static let press = FrameSequence(folder: "kettlebell-press", frames: [
+        Frame(name: "start", durationMilliseconds: 800),
+        Frame(name: "end", durationMilliseconds: 950)
+    ])
+    static let row = FrameSequence(folder: "kettlebell-row", frames: [
+        Frame(name: "start", durationMilliseconds: 520),
+        Frame(name: "mid", durationMilliseconds: 220),
+        Frame(name: "end", durationMilliseconds: 460),
+        Frame(name: "return", durationMilliseconds: 300)
+    ])
+    static let catalog = [swing, squat, deadlift, press, row]
+
     var durationMilliseconds: Int {
         frames.reduce(0) { $0 + $1.durationMilliseconds }
     }
