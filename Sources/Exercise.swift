@@ -46,10 +46,10 @@ enum Exercise: String, CaseIterable {
             .beginner
         case .swing, .press, .clean, .singleArmSwing, .alternatingSwing,
              .sumoHighPull, .singleLegDeadlift, .rackedSquat, .rackedReverseLunge,
-             .tacticalLunge, .doubleLunge, .sideLunge, .pushPress, .russianTwist,
+             .tacticalLunge, .doubleLunge, .pushPress, .russianTwist,
              .twoHandSquatPress:
             .intermediate
-        case .bottomsUpClean, .overheadSquat, .overheadReverseLunge,
+        case .sideLunge, .bottomsUpClean, .overheadSquat, .overheadReverseLunge,
              .bottomsUpPress, .cleanPushPress, .cleanSquatPress:
             .advanced
         }

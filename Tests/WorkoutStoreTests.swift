@@ -90,7 +90,7 @@ struct WorkoutStoreTests {
         // Classification is a property of exercise identity, not of workout storage.
         precondition(ExerciseDifficulty.allCases.map { difficulty in
             Exercise.allCases.filter { $0.difficulty == difficulty }.count
-        } == [11, 15, 6])
+        } == [11, 14, 7])
         precondition(Exercise.squat.difficulty == .beginner)
         precondition(Exercise.swing.difficulty == .intermediate)
         precondition(Exercise.halo.difficulty == .beginner)
@@ -98,6 +98,7 @@ struct WorkoutStoreTests {
         precondition(Exercise.cleanSquatPress.difficulty == .advanced)
         precondition(Exercise.bottomsUpPress.difficulty == .advanced)
         precondition(Exercise.overheadSquat.difficulty == .advanced)
+        precondition(Exercise.sideLunge.difficulty == .advanced)
         precondition(WorkoutBlock.rest.exercises.isEmpty)
         precondition(Set(Exercise.allCases.map { $0.sequence.folder }) == Set(FrameSequence.catalog.map(\.folder)))
         for item in Exercise.allCases {
