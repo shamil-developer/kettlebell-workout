@@ -1,0 +1,102 @@
+import SwiftUI
+import AppKit
+
+@main
+struct KettlebellWorkoutApp: App {
+    var body: some Scene {
+        WindowGroup("Kettlebell Workout") {
+            HomeWindow()
+        }
+        .defaultSize(width: 920, height: 560)
+        .windowResizability(.contentMinSize)
+    }
+}
+
+private enum Palette {
+    static func color(_ hex: UInt32) -> Color {
+        Color(red: Double((hex >> 16) & 255) / 255,
+              green: Double((hex >> 8) & 255) / 255,
+              blue: Double(hex & 255) / 255)
+    }
+}
+
+private struct HomeWindow: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Label("Home", systemImage: "house")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Palette.color(scheme == .dark ? 0xF4F3EF : 0x191919))
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+                    .background(Palette.color(scheme == .dark ? 0x353535 : 0xDAD9D2),
+                                in: RoundedRectangle(cornerRadius: 5))
+                    .accessibilityAddTraits(.isSelected)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 16)
+            .frame(width: 212)
+            .frame(maxHeight: .infinity, alignment: .topLeading)
+            .background(Palette.color(scheme == .dark ? 0x222222 : 0xE9E8E3))
+            Rectangle()
+                .fill(Palette.color(scheme == .dark ? 0x424242 : 0xCDCCC6))
+                .frame(width: 1)
+                .accessibilityHidden(true)
+            HomeView()
+        }
+        .frame(minWidth: 660, minHeight: 420)
+    }
+}
+
+private struct HomeView: View {
+    @Environment(\.colorScheme) private var scheme
+    private var dark: Bool { scheme == .dark }
+    private var canvas: Color { Palette.color(dark ? 0x191919 : 0xF4F3EF) }
+    private var ink: Color { Palette.color(dark ? 0xF4F3EF : 0x191919) }
+    private var secondary: Color { Palette.color(dark ? 0xBDBCB6 : 0x454545) }
+    private var rule: Color { Palette.color(dark ? 0x424242 : 0xCDCCC6) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 16) {
+                Rectangle()
+                    .fill(Palette.color(0xE95C25))
+                    .frame(width: 47, height: 6)
+                    .accessibilityHidden(true)
+                Text("KETTLEBELL\nWORKOUT.")
+                    .font(.system(size: 50, weight: .heavy))
+                    .lineSpacing(-3)
+                    .foregroundStyle(ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Make every session count.")
+                    .font(.system(size: 17))
+                    .foregroundStyle(secondary)
+            }
+            .padding(.horizontal, 48)
+            .padding(.vertical, 32)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 0)
+
+            Rectangle()
+                .fill(rule)
+                .frame(height: 1)
+                .accessibilityHidden(true)
+
+            HStack {
+                Text("Kettlebell Workout")
+                Spacer()
+            }
+            .font(.system(size: 12))
+            .foregroundStyle(secondary)
+            .padding(.horizontal, 48)
+            .frame(height: 50)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(canvas)
+    }
+}

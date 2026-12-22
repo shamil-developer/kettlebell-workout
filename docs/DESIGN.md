@@ -1,0 +1,84 @@
+# Design guide
+
+**Status:** The project owner approved the Home visual direction on 22 December 2026. This document and the [original Home concept](home-design.svg) are the visual baseline. The concept is not a screenshot of an implemented application.
+
+![Approved Home layout study](home-design.svg)
+
+## Intent
+
+Kettlebell Workout is a native macOS training tool. Its visual language combines the clear, editorial typography of classic Nike Training Club with the practical spacing and familiar controls of modern macOS. It must have its own identity. Do not imitate Nike logos, artwork, proprietary fonts or trademarks.
+
+The product should feel like durable sports equipment: purposeful, calm, direct and uncluttered. The exercise or task must take priority over decoration.
+
+## Layout
+
+The approved concept uses a 960 × 600 reference canvas, not a fixed window size. The window should resize naturally.
+
+- Use native macOS window chrome and a native sidebar pattern. The traffic-light controls in the drawing represent actual system controls, not custom buttons.
+- Use a narrow, lightly differentiated sidebar. The reference sidebar is about 212 points wide. Start with one selected Home destination. Do not invent future navigation.
+- Keep the main canvas spacious and flat. Left-align the editorial welcome heading, accent rule and short supporting line. Preserve their hierarchy and generous breathing room as the window changes size.
+- The original concept uses “KETTLEBELL WORKOUT.” on two lines and the short subheading “Make every session count.” Keep the approved composition; later localization can adapt line breaks without changing the character.
+- Use a quiet footer separated by a one-point divider. Keep it secondary to the main view. The concept label “Concept / Home” is a mockup annotation, not production copy.
+- Prefer alignment and thin separators to boxed cards. Do not fill spare space with speculative features.
+
+## Color
+
+Use these color roles consistently rather than hard-coding unrelated colors per screen. The light values come from the approved concept. The dark values are a proposed direct adaptation to verify visually when implemented.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Main canvas | `#F4F3EF` | `#191919` |
+| Sidebar / secondary surface | `#E9E8E3` | `#222222` |
+| Primary text | `#191919` | `#F4F3EF` |
+| Secondary text | `#454545` | `#BDBCB6` |
+| Divider | `#CDCCC6` | `#424242` |
+| Selection surface | `#DAD9D2` | `#353535` |
+| Brand accent | `#E95C25` | `#E95C25` |
+
+Orange is reserved for one purposeful cue or action at a time. Use it for the small editorial rule and, when real functionality exists, primary actions. Do not use orange as ordinary body text on the light canvas. Choose accessible text colors for accent-filled controls. Follow the system light/dark appearance unless the owner asks for a persistent override.
+
+## Typography and spacing
+
+- Use macOS system typography (San Francisco), including native control text. Do not introduce font dependencies to copy Nike.
+- Home heading: large, bold/heavy system face; uppercase display composition as approved. The reference uses approximately 50 pt and a tight two-line layout. Use this as a visual target rather than an exact requirement for every window.
+- Supporting text: approximately 17 pt regular; sidebar around 14 pt; footer around 12 pt. Adjust with system accessibility requirements.
+- Use a small consistent spacing scale: 4, 8, 12, 16, 24, 32 and 48 points. Prefer larger margins and space between sections to adding borders or containers.
+- Use a small corner radius only where it is appropriate for native controls or selection. Avoid rounding every element into a pill.
+- Use recognizable native symbols when needed. Do not create a custom icon library for the first screen.
+
+## Interaction and accessibility
+
+The first implementation is only the welcome page, sidebar and footer. No exercise library, workout editor, timer, database, analytics, account or service is approved for this stage.
+
+Use native keyboard navigation, focus indicators and light/dark behavior. Preserve legibility at different window sizes. Support reduced motion and avoid motion unless it communicates a real state. Later exercise demonstrations must be accurate, purposeful and separately approved. Do not use color alone to show a status.
+
+## Avoid
+
+- Decorative gradients, glow, glass cards, excessive shadows and neon effects.
+- Repeated floating panels or generic dashboard templates.
+- Fake numbers, workout data, badges or motivational clutter.
+- Unnecessary navigation, buttons or domain logic before the user has approved them.
+- Copying third-party artwork or treating reference images as application assets.
+
+## References
+
+Use the following sources to understand the visual principles; they are not app assets.
+
+- [Nike Training Club, 2011 archive](https://www.webdesignmuseum.org/iphone/nike-training-club-for-iphone-in-2011): direct hierarchy and historical context.
+- [Nike NTC design system](https://www.oscar-w.com/projects/design-system) and [NTC development](https://www.oscar-w.com/projects/ntc-development): editorial composition and restrained color.
+- [Christian Kirkham — NTC redesign](https://ckirkham.github.io/projects/nike-training-club.html): navigation, training imagery and emphasis on the current action.
+- [Mariana Bukvic — Nike Training App](https://marianabukvic.co/Nike-Training-App): later refinement of the system.
+- [Nike Training Club on the App Store](https://apps.apple.com/us/app/nike-training-club-wellness/id301521403): current product presentation.
+- [Apple Human Interface Guidelines — Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars) and [Apple Design Resources](https://developer.apple.com/design/resources/): native desktop layout and controls.
+
+A local reference collection is available at `references/index.html` on the owner's Mac. It includes screenshots from various years and official recent App Store images. It is deliberately excluded from Git. Developers without this collection can use the links and our own concept above. Never add those screenshots to the repository or distributable bundle.
+
+## Review checklist
+
+Before handing over a UI change:
+
+1. Compare the screen with the approved concept and this guide.
+2. Verify both appearances, resizing, alignment, text contrast and keyboard focus.
+3. Check that the change introduces only the requested functionality.
+4. Run the app and inspect the actual window. A mockup alone is not proof of a working interface.
+5. Ask the owner before changing the approved visual direction. Record approved changes in this document and replace the concept if its composition changes.
