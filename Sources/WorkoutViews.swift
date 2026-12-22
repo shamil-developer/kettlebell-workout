@@ -65,16 +65,11 @@ private enum WorkoutBlock {
     }
 }
 
-private struct WorkoutSequenceItem: Identifiable {
-    let id = UUID()
-    let block: WorkoutBlock
-}
-
 struct NewWorkoutView: View {
     @WorkoutState private var step = 1
     @WorkoutState private var name = ""
     @WorkoutState private var description = ""
-    @WorkoutState private var blocks: [WorkoutSequenceItem] = []
+    @WorkoutState private var blocks: [WorkoutBlock] = []
     @Environment(\.colorScheme) private var scheme
     let goBack: () -> Void
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
@@ -161,7 +156,7 @@ struct NewWorkoutView: View {
                     }
                     } else {
                         SequenceBuilderView(blocks: blocks, insert: { block, index in
-                            blocks.insert(WorkoutSequenceItem(block: block), at: index)
+                            blocks.insert(block, at: index)
                         }, move: moveBlock, colors: c)
                     }
                 }
@@ -177,13 +172,9 @@ struct NewWorkoutView: View {
         .background(c.canvas)
     }
 
-    private func moveBlock(_ id: UUID, to gap: Int) {
-        guard let source = blocks.firstIndex(where: { $0.id == id }),
-              (0...blocks.count).contains(gap) else { return }
-        let destination = gap > source ? gap - 1 : gap
-        guard destination != source else { return }
-        let item = blocks.remove(at: source)
-        blocks.insert(item, at: destination)
+    private func moveBlock(_ index: Int, to destination: Int) {
+        guard blocks.indices.contains(index), blocks.indices.contains(destination) else { return }
+        blocks.swapAt(index, destination)
     }
 }
 
@@ -213,16 +204,12 @@ private extension WorkoutBlock {
 }
 
 private struct SequenceBuilderView: View {
-    let blocks: [WorkoutSequenceItem]
+    let blocks: [WorkoutBlock]
     let insert: (WorkoutBlock, Int) -> Void
-    let move: (UUID, Int) -> Void
+    let move: (Int, Int) -> Void
     let colors: CatalogColors
     @WorkoutState private var insertionIndex = 0
     @WorkoutState private var showPicker = false
-    @WorkoutState private var draggedItem: UUID?
-    @WorkoutState private var dragOffset: CGFloat = 0
-    private let cardHeight: CGFloat = 52
-    private let cardStride: CGFloat = 108
 
     var body: some View {
         VStack(spacing: 0) {
@@ -244,7 +231,6 @@ private struct SequenceBuilderView: View {
                             blockCard(blocks[index], index: index)
                         }
                     }
-                    .zIndex(index < blocks.count && blocks[index].id == draggedItem ? 1 : 0)
                 }
             }
         }
@@ -282,48 +268,66 @@ private struct SequenceBuilderView: View {
         .help("Add block")
     }
 
-    private func blockCard(_ item: WorkoutSequenceItem, index: Int) -> some View {
-        let block = item.block
-        return HStack(spacing: 12) {
-            Rectangle()
-                .fill(block.accent(in: colors))
-                .frame(width: 3, height: 28)
-                .accessibilityHidden(true)
-            Image(systemName: block.icon)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(block.accent(in: colors))
-                .frame(width: 24)
-                .accessibilityHidden(true)
-            Text(block.title)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(colors.ink)
-            Spacer(minLength: 6)
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(colors.secondary)
-                .accessibilityHidden(true)
-            Text(String(format: "%02d", index + 1))
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundStyle(colors.secondary)
-        }
-        .padding(.horizontal, 13)
-        .frame(height: cardHeight)
-        .background(colors.panel, in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(draggedItem == item.id ? colors.accent : colors.line, lineWidth: 1))
-        .contentShape(Rectangle())
-        .offset(y: draggedItem == item.id ? dragOffset : 0)
-        .gesture(DragGesture(minimumDistance: 5, coordinateSpace: .global)
-            .onChanged { value in
-                draggedItem = item.id
-                dragOffset = value.translation.height
+    private func blockCard(_ block: WorkoutBlock, index: Int) -> some View {
+        HStack(spacing: 8) {
+            Color.clear.frame(width: 28).accessibilityHidden(true)
+            HStack(spacing: 12) {
+                Rectangle()
+                    .fill(block.accent(in: colors))
+                    .frame(width: 3, height: 28)
+                    .accessibilityHidden(true)
+                Image(systemName: block.icon)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(block.accent(in: colors))
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                Text(block.title)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(colors.ink)
+                Spacer(minLength: 6)
+                Text(String(format: "%02d", index + 1))
+                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .foregroundStyle(colors.secondary)
             }
-            .onEnded { value in
-                let displacement = Int((value.translation.height / cardStride).rounded())
-                let target = min(max(index + displacement, 0), blocks.count - 1)
-                draggedItem = nil
-                dragOffset = 0
-                move(item.id, target > index ? target + 1 : target)
-            })
+            .padding(.horizontal, 13)
+            .frame(height: 52)
+            .background(colors.panel, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(colors.line, lineWidth: 1))
+
+            VStack(spacing: 0) {
+                moveButton("Move up", icon: "chevron.up", index: index, destination: index - 1)
+                Rectangle().fill(colors.line).frame(width: 16, height: 1).accessibilityHidden(true)
+                moveButton("Move down", icon: "chevron.down", index: index, destination: index + 1)
+            }
+            .frame(width: 28, height: 52)
+            .background(colors.canvas, in: RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(colors.line, lineWidth: 1))
+        }
+        .padding(.horizontal, -24)
+    }
+
+    private func moveButton(_ title: LocalizedStringKey, icon: String, index: Int, destination: Int) -> some View {
+        Button { move(index, destination) } label: {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .semibold))
+                .frame(width: 28, height: 25.5)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(WorkoutMoveButtonStyle(colors: colors))
+        .disabled(!blocks.indices.contains(destination))
+        .accessibilityLabel(Text(title))
+        .help(Text(title))
+    }
+}
+
+private struct WorkoutMoveButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    let colors: CatalogColors
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(enabled ? colors.ink : colors.secondary.opacity(0.35))
+            .background(configuration.isPressed ? colors.line : Color.clear, in: RoundedRectangle(cornerRadius: 4))
     }
 }
 

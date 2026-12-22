@@ -52,3 +52,5 @@
 "No blocks yet" = "暂无训练块";
 "Add block" = "添加训练块";
 "Cancel" = "取消";
+"Move up" = "上移";
+"Move down" = "下移";
