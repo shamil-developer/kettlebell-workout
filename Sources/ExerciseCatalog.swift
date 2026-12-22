@@ -51,7 +51,7 @@ struct ExerciseCatalogView: View {
                                 Text("A powerful hip hinge for full-body conditioning.")
                                     .font(.system(size: 14))
                                     .foregroundStyle(c.secondary)
-                                    .lineLimit(3)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right")
@@ -133,7 +133,7 @@ struct SwingDetailView: View {
         .background(c.canvas)
     }
 
-    private func instruction(_ number: String, _ title: String, _ text: String) -> some View {
+    private func instruction(_ number: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Text(number)
                 .font(.system(size: 15, weight: .bold, design: .monospaced))

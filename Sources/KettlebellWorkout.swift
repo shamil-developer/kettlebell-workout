@@ -61,7 +61,7 @@ private struct HomeWindow: View {
         .frame(minWidth: 660, minHeight: 420)
     }
 
-    private func sidebarItem(_ title: String, icon: String, selected: Bool,
+    private func sidebarItem(_ title: LocalizedStringKey, icon: String, selected: Bool,
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
@@ -97,6 +97,8 @@ private struct HomeView: View {
                 Text("KETTLEBELL\nWORKOUT.")
                     .font(.system(size: 50, weight: .heavy))
                     .lineSpacing(-3)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.65)
                     .foregroundStyle(ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)

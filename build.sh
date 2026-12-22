@@ -6,6 +6,10 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" .build/module-cache
 /usr/bin/plutil -lint Resources/Info.plist
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp -R Resources/ExerciseFrames "$app/Contents/Resources/"
+for localization in Resources/*.lproj; do
+  /usr/bin/plutil -lint "$localization/Localizable.strings"
+  cp -R "$localization" "$app/Contents/Resources/"
+done
 xcrun swiftc -parse-as-library -module-cache-path "$PWD/.build/module-cache" \
   -target "$(uname -m)-apple-macos13.0" Sources/*.swift \
   -o "$app/Contents/MacOS/KettlebellWorkout"
