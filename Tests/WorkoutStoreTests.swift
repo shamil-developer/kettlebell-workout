@@ -39,6 +39,30 @@ struct WorkoutStoreTests {
             precondition(unchanged == updated)
         }
 
+        let combination = WorkoutBlock.exercise(.swing).appending(.squat).appending(.press)
+        precondition(combination.exercises == [.swing, .squat, .press])
+        precondition(combination.inserting(.row, at: 0).exercises == [.row, .swing, .squat, .press])
+        precondition(combination.inserting(.row, at: 1).exercises == [.swing, .row, .squat, .press])
+        precondition(combination.inserting(.row, at: 3).exercises == [.swing, .squat, .press, .row])
+        precondition(combination.inserting(.row, at: 4) == combination)
+        precondition(combination.removingExercise(at: 1).exercises == [.swing, .press])
+        precondition(combination.removingExercise(at: 2).removingExercise(at: 1) == .exercise(.swing))
+        precondition(WorkoutBlock.rest.appending(.press) == .rest)
+        precondition(WorkoutBlock.exercise(.swing).removingExercise(at: 0) == .exercise(.swing))
+        let linked = TimedWorkoutBlock(block: combination, seconds: 45)
+        let joined = SavedWorkout(name: "Combined", description: "", blocks: [linked, rest])
+        try store.append(joined)
+        let withCombination = try store.load()
+        precondition(withCombination.last == joined && joined.totalSeconds == 60)
+        let order: [Exercise] = [.swing, .squat, .press, .squat, .swing]
+        var start = 0.0
+        for exercise in order {
+            precondition(combination.animation(at: start + 0.001)?.exercise == exercise)
+            start += Double(exercise.sequence.durationMilliseconds) / 1000
+        }
+        precondition(WorkoutBlock.rest.animation(at: 2) == nil)
+        precondition(WorkoutBlock.exercise(.swing).animation(at: 8)?.elapsed == 8)
+
         let corrupt = Data("invalid JSON".utf8)
         try corrupt.write(to: store.fileURL)
         do {

@@ -79,3 +79,6 @@
 "Mute workout sounds" = "关闭训练音效";
 "Unmute workout sounds" = "开启训练音效";
 "Original generated exercise illustrations" = "原创生成的动作插图";
+
+"Add exercise to combination" = "将动作添加到组合";
+"Remove exercise" = "移除动作";

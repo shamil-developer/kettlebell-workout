@@ -173,16 +173,11 @@ struct WorkoutPlaybackView: View {
         confirmEnd = true
     }
 
-    private func title(_ item: TimedWorkoutBlock) -> LocalizedStringKey {
-        switch item.block {
-        case let .exercise(exercise): LocalizedStringKey(exercise.title)
-        case .rest: "Rest"
-        }
-    }
+    private func title(_ item: TimedWorkoutBlock) -> String { item.block.localizedTitle }
 
     private func color(_ item: TimedWorkoutBlock) -> Color {
         switch item.block {
-        case .exercise: c.accent
+        case .exercise, .combination: c.accent
         case .rest: Palette.color(c.dark ? 0x80A8CE : 0x426D97)
         }
     }
@@ -192,24 +187,33 @@ struct WorkoutPlaybackView: View {
     }
 
     private func activeCard(_ item: TimedWorkoutBlock) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(title(item))
+        let elapsed = max(0, Double(item.seconds) - playback.remaining)
+        let sample = item.block.animation(at: elapsed)
+        return VStack(alignment: .leading, spacing: 14) {
+            Text(sample.map { NSLocalizedString($0.exercise.title, comment: "") } ?? title(item))
                 .font(.system(size: 23, weight: .semibold))
                 .foregroundStyle(c.ink)
                 .lineLimit(2)
                 .accessibilityAddTraits(.isHeader)
+            if item.block.exercises.count > 1 {
+                Text(title(item))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(c.secondary)
+                    .lineLimit(2)
+            }
             HStack(spacing: 18) {
-                Group {
-                    switch item.block {
-                    case let .exercise(exercise):
-                        FramePlayer(sequence: exercise.sequence, elapsed: max(0, Double(item.seconds) - playback.remaining))
-                            .id(item.id)
-                    case .rest:
+                ZStack {
+                    if let sample {
+                        FramePlayer(sequence: sample.exercise.sequence, elapsed: sample.elapsed)
+                            .id(sample.exercise)
+                            .transition(.opacity)
+                    } else {
                         Image(systemName: "pause.circle")
                             .font(.system(size: 60, weight: .light))
                             .foregroundStyle(color(item))
                     }
                 }
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.12), value: sample?.exercise)
                 .frame(maxWidth: .infinity)
                 .frame(height: 150)
                 .background(Palette.color(0x222222), in: RoundedRectangle(cornerRadius: 6))
