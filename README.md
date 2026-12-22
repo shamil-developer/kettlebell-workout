@@ -10,3 +10,5 @@ Install the Xcode Command Line Tools, then run:
 ```sh
 make run
 ```
+
+Exercise illustrations are licensed separately; see [asset attribution](Resources/ExerciseFrames/ATTRIBUTION.md).

@@ -12,7 +12,7 @@ struct KettlebellWorkoutApp: App {
     }
 }
 
-private enum Palette {
+enum Palette {
     static func color(_ hex: UInt32) -> Color {
         Color(red: Double((hex >> 16) & 255) / 255,
               green: Double((hex >> 8) & 255) / 255,
@@ -20,20 +20,24 @@ private enum Palette {
     }
 }
 
+private typealias RouteState<Value> = SwiftUI.State<Value>
+
+private enum Page { case home, exercises, swing }
+
 private struct HomeWindow: View {
     @Environment(\.colorScheme) private var scheme
 
+    @RouteState private var page: Page = .home
+
     var body: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Label("Home", systemImage: "house")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Palette.color(scheme == .dark ? 0xF4F3EF : 0x191919))
-                    .padding(.horizontal, 12)
-                    .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-                    .background(Palette.color(scheme == .dark ? 0x353535 : 0xDAD9D2),
-                                in: RoundedRectangle(cornerRadius: 5))
-                    .accessibilityAddTraits(.isSelected)
+            VStack(alignment: .leading, spacing: 4) {
+                sidebarItem("Home", icon: "house", selected: page == .home) {
+                    page = .home
+                }
+                sidebarItem("Exercises", icon: "figure.strengthtraining.functional", selected: page != .home) {
+                    page = .exercises
+                }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 14)
@@ -45,9 +49,32 @@ private struct HomeWindow: View {
                 .fill(Palette.color(scheme == .dark ? 0x424242 : 0xCDCCC6))
                 .frame(width: 1)
                 .accessibilityHidden(true)
-            HomeView()
+            switch page {
+            case .home:
+                HomeView()
+            case .exercises:
+                ExerciseCatalogView { page = .swing }
+            case .swing:
+                SwingDetailView { page = .exercises }
+            }
         }
         .frame(minWidth: 660, minHeight: 420)
+    }
+
+    private func sidebarItem(_ title: String, icon: String, selected: Bool,
+                             action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Palette.color(scheme == .dark ? 0xF4F3EF : 0x191919))
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+                .background(selected ? Palette.color(scheme == .dark ? 0x353535 : 0xDAD9D2) : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 5))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

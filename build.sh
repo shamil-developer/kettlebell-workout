@@ -2,11 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 app="dist/Kettlebell Workout.app"
-mkdir -p "$app/Contents/MacOS" .build/module-cache
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" .build/module-cache
 /usr/bin/plutil -lint Resources/Info.plist
 cp Resources/Info.plist "$app/Contents/Info.plist"
+cp -R Resources/ExerciseFrames "$app/Contents/Resources/"
 xcrun swiftc -parse-as-library -module-cache-path "$PWD/.build/module-cache" \
-  -target "$(uname -m)-apple-macos13.0" Sources/KettlebellWorkout.swift \
+  -target "$(uname -m)-apple-macos13.0" Sources/*.swift \
   -o "$app/Contents/MacOS/KettlebellWorkout"
 /usr/bin/codesign --force --sign - "$app"
 /usr/bin/codesign --verify --strict "$app"
