@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct WorkoutsView: View {
     @Environment(\.colorScheme) private var scheme
@@ -65,11 +66,17 @@ private enum WorkoutBlock {
     }
 }
 
+private struct TimedWorkoutBlock: Identifiable {
+    let id = UUID()
+    let block: WorkoutBlock
+    var seconds = 30
+}
+
 struct NewWorkoutView: View {
     @WorkoutState private var step = 1
     @WorkoutState private var name = ""
     @WorkoutState private var description = ""
-    @WorkoutState private var blocks: [WorkoutBlock] = []
+    @WorkoutState private var blocks: [TimedWorkoutBlock] = []
     @Environment(\.colorScheme) private var scheme
     let goBack: () -> Void
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
@@ -156,8 +163,10 @@ struct NewWorkoutView: View {
                     }
                     } else {
                         SequenceBuilderView(blocks: blocks, insert: { block, index in
-                            blocks.insert(block, at: index)
-                        }, move: moveBlock, colors: c)
+                            blocks.insert(TimedWorkoutBlock(block: block), at: index)
+                        }, move: moveBlock, updateDuration: { id, seconds in
+                            if let index = blocks.firstIndex(where: { $0.id == id }) { blocks[index].seconds = seconds }
+                        }, colors: c)
                     }
                 }
                 .frame(maxWidth: 460, alignment: .leading)
@@ -204,9 +213,10 @@ private extension WorkoutBlock {
 }
 
 private struct SequenceBuilderView: View {
-    let blocks: [WorkoutBlock]
+    let blocks: [TimedWorkoutBlock]
     let insert: (WorkoutBlock, Int) -> Void
     let move: (Int, Int) -> Void
+    let updateDuration: (UUID, Int) -> Void
     let colors: CatalogColors
     @WorkoutState private var insertionIndex = 0
     @WorkoutState private var showPicker = false
@@ -268,14 +278,27 @@ private struct SequenceBuilderView: View {
         .help("Add block")
     }
 
-    private func blockCard(_ block: WorkoutBlock, index: Int) -> some View {
-        HStack(spacing: 8) {
-            Color.clear.frame(width: 28).accessibilityHidden(true)
-            HStack(spacing: 12) {
-                Rectangle()
+    private func blockCard(_ item: TimedWorkoutBlock, index: Int) -> some View {
+        let block = item.block
+        return HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 1)
                     .fill(block.accent(in: colors))
                     .frame(width: 3, height: 28)
                     .accessibilityHidden(true)
+                Text(String(format: "%02d", index + 1))
+                    .font(.system(size: 15, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(colors.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+            }
+            .padding(.horizontal, 8)
+            .frame(width: 48, height: 52)
+            .background(colors.canvas, in: RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(colors.line, lineWidth: 1))
+
+            HStack(spacing: 12) {
                 Image(systemName: block.icon)
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(block.accent(in: colors))
@@ -285,15 +308,29 @@ private struct SequenceBuilderView: View {
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(colors.ink)
                 Spacer(minLength: 6)
-                Text(String(format: "%02d", index + 1))
-                    .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundStyle(colors.secondary)
             }
             .padding(.horizontal, 13)
             .frame(height: 52)
             .background(colors.panel, in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(colors.line, lineWidth: 1))
 
+            ZStack(alignment: .bottomTrailing) {
+                SecondsField(seconds: item.seconds, color: colors.ink) { seconds in
+                    updateDuration(item.id, seconds)
+                }
+                .id(item.id)
+                .frame(width: 60, height: 24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text("sec")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(colors.secondary)
+                    .padding(.bottom, 4)
+                    .padding(.trailing, 5)
+                    .accessibilityHidden(true)
+            }
+            .frame(width: 66, height: 52)
+            .background(colors.canvas, in: RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(colors.line, lineWidth: 1))
             VStack(spacing: 0) {
                 moveButton("Move up", icon: "chevron.up", index: index, destination: index - 1)
                 Rectangle().fill(colors.line).frame(width: 16, height: 1).accessibilityHidden(true)
@@ -303,7 +340,6 @@ private struct SequenceBuilderView: View {
             .background(colors.canvas, in: RoundedRectangle(cornerRadius: 5))
             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(colors.line, lineWidth: 1))
         }
-        .padding(.horizontal, -24)
     }
 
     private func moveButton(_ title: LocalizedStringKey, icon: String, index: Int, destination: Int) -> some View {
@@ -317,6 +353,136 @@ private struct SequenceBuilderView: View {
         .disabled(!blocks.indices.contains(destination))
         .accessibilityLabel(Text(title))
         .help(Text(title))
+    }
+}
+
+private struct SecondsField: NSViewRepresentable {
+    let seconds: Int
+    let color: Color
+    let onChange: (Int) -> Void
+
+    func makeNSView(context: Context) -> SecondsTextField {
+        let field = SecondsTextField()
+        field.isBordered = false
+        field.drawsBackground = false
+        field.alignment = .center
+        field.font = NSFont.monospacedDigitSystemFont(ofSize: 15, weight: .medium)
+        field.focusRingType = .none
+        field.setAccessibilityLabel(NSLocalizedString("Duration in seconds", comment: ""))
+        field.delegate = field
+        return field
+    }
+
+    func updateNSView(_ field: SecondsTextField, context: Context) {
+        field.textColor = NSColor(color)
+        field.onChange = onChange
+        if field.seconds != seconds || field.stringValue.isEmpty && field.currentEditor() == nil {
+            field.seconds = seconds
+            field.stringValue = String(seconds)
+        }
+    }
+}
+
+private final class SecondsTextField: NSTextField, NSTextFieldDelegate {
+    var seconds = 0
+    var onChange: (Int) -> Void = { _ in }
+    private var wheelRemainder: CGFloat = 0
+    private var wheelMonitor: Any?
+    private var ownsScrollGesture = false
+    private var hoverTracking: NSTrackingArea?
+    private var isHovered = false
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverTracking { removeTrackingArea(hoverTracking) }
+        let tracking = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self, userInfo: nil)
+        addTrackingArea(tracking)
+        hoverTracking = tracking
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        isHovered = true
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        isHovered = false
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let wheelMonitor {
+            NSEvent.removeMonitor(wheelMonitor)
+            self.wheelMonitor = nil
+        }
+        ownsScrollGesture = false
+        isHovered = false
+        guard window != nil else { return }
+        wheelMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            guard let self, let window = self.window, event.window === window else { return event }
+            // Keep the entire native scroll gesture, including its momentum,
+            // bound to the field where the gesture began.
+            if event.momentumPhase != [] {
+                guard self.ownsScrollGesture else { return event }
+                self.adjustSeconds(with: event)
+                if event.momentumPhase == .ended || event.momentumPhase == .cancelled {
+                    self.ownsScrollGesture = false
+                    self.wheelRemainder = 0
+                }
+                return nil
+            }
+            if event.phase == .began || event.phase == .mayBegin {
+                self.ownsScrollGesture = self.isHovered
+                self.wheelRemainder = 0
+            }
+            if event.phase == [] {
+                self.ownsScrollGesture = false
+                guard self.isHovered else { return event }
+            } else {
+                guard self.ownsScrollGesture else { return event }
+            }
+            self.adjustSeconds(with: event)
+            if event.phase == .cancelled {
+                self.ownsScrollGesture = false
+                self.wheelRemainder = 0
+            }
+            return nil
+        }
+    }
+
+    deinit {
+        if let wheelMonitor { NSEvent.removeMonitor(wheelMonitor) }
+    }
+
+    func controlTextDidChange(_ notification: Notification) {
+        let digits = String(stringValue.filter { $0.isASCII && $0.isNumber }.prefix(4))
+        if digits != stringValue {
+            stringValue = digits
+        }
+        if let value = Int(digits), value > 0, value != seconds {
+            seconds = value
+            onChange(value)
+        }
+    }
+
+    func controlTextDidEndEditing(_ notification: Notification) {
+        stringValue = String(seconds)
+    }
+
+    private func adjustSeconds(with event: NSEvent) {
+        guard abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX) else { return }
+        let threshold: CGFloat = event.hasPreciseScrollingDeltas ? 24 : 2
+        if event.phase == .began { wheelRemainder = 0 }
+        wheelRemainder += event.scrollingDeltaY
+        let rawStep = Int(wheelRemainder / threshold)
+        let limit = event.hasPreciseScrollingDeltas ? 4 : 1
+        let step = min(max(rawStep, -limit), limit)
+        if step != 0 { wheelRemainder.formTruncatingRemainder(dividingBy: threshold) }
+        guard step != 0 else { return }
+        let value = min(max(seconds + step, 1), 9999)
+        guard value != seconds else { return }
+        seconds = value
+        stringValue = String(value)
+        onChange(value)
     }
 }
 

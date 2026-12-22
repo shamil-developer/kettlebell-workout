@@ -54,3 +54,5 @@
 "Cancel" = "Cancelar";
 "Move up" = "Mover hacia arriba";
 "Move down" = "Mover hacia abajo";
+"sec" = "s";
+"Duration in seconds" = "Duración en segundos";
