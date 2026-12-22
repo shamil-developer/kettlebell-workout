@@ -4,21 +4,36 @@ import AppKit
 struct FramePlayer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let sequence: FrameSequence
+    private let elapsed: TimeInterval?
     private let startedAt = Date()
 
+    init(sequence: FrameSequence, elapsed: TimeInterval? = nil) {
+        self.sequence = sequence
+        self.elapsed = elapsed
+    }
+
     var body: some View {
-        TimelineView(.periodic(from: startedAt, by: 0.05)) { context in
-            let frame = reduceMotion ? sequence.frames[0] : sequence.frame(at: context.date.timeIntervalSince(startedAt))
-            if let image = Self.artwork(folder: sequence.folder, name: frame.name) {
-                Image(nsImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .padding(16)
-                    .accessibilityLabel("Exercise movement frames")
-            } else {
-                Text("Illustration unavailable")
-                    .foregroundStyle(.white)
+        if let elapsed {
+            artwork(at: elapsed)
+        } else {
+            TimelineView(.periodic(from: startedAt, by: 0.05)) { context in
+                artwork(at: context.date.timeIntervalSince(startedAt))
             }
+        }
+    }
+
+    @ViewBuilder
+    private func artwork(at elapsed: TimeInterval) -> some View {
+        let frame = reduceMotion ? sequence.frames[0] : sequence.frame(at: elapsed)
+        if let image = Self.artwork(folder: sequence.folder, name: frame.name) {
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFit()
+                .padding(16)
+                .accessibilityLabel("Exercise movement frames")
+        } else {
+            Text("Illustration unavailable")
+                .foregroundStyle(.white)
         }
     }
 

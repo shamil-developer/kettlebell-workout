@@ -68,3 +68,11 @@
 "The workout was not saved. Your draft is still open." = "El entrenamiento no se guardó. Tu borrador sigue abierto.";
 "Edit" = "Editar";
 "Edit workout" = "Editar entrenamiento";
+"Start workout" = "Iniciar entrenamiento";
+"Workout complete" = "Entrenamiento completado";
+"End workout" = "Finalizar";
+"Resume" = "Reanudar";
+"Pause workout" = "Pausa";
+"Up next" = "A continuación";
+"End workout?" = "¿Finalizar el entrenamiento?";
+"Are you sure you want to end the workout?" = "¿Seguro que quieres finalizar el entrenamiento?";

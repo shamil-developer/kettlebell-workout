@@ -68,3 +68,11 @@
 "The workout was not saved. Your draft is still open." = "训练未保存，草稿仍然打开。";
 "Edit" = "编辑";
 "Edit workout" = "编辑训练";
+"Start workout" = "开始训练";
+"Workout complete" = "训练完成";
+"End workout" = "结束训练";
+"Resume" = "继续";
+"Pause workout" = "暂停";
+"Up next" = "下一项";
+"End workout?" = "结束训练？";
+"Are you sure you want to end the workout?" = "确定要结束训练吗？";

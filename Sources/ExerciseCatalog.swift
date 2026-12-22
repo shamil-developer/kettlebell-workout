@@ -70,7 +70,6 @@ struct ExerciseCatalogView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(32)
             }
-            CatalogFooter(colors: c)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(c.canvas)
@@ -138,7 +137,6 @@ struct ExerciseDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(32)
             }
-            CatalogFooter(colors: c)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(c.canvas)
@@ -154,23 +152,6 @@ struct ExerciseDetailView: View {
                 Text(text).font(.system(size: 14)).foregroundStyle(c.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        }
-    }
-}
-
-struct CatalogFooter: View {
-    let colors: CatalogColors
-    var body: some View {
-        VStack(spacing: 0) {
-            Rectangle().fill(colors.line).frame(height: 1).accessibilityHidden(true)
-            HStack {
-                Text("Kettlebell Workout")
-                Spacer()
-            }
-            .font(.system(size: 12))
-            .foregroundStyle(colors.secondary)
-            .padding(.horizontal, 32)
-            .frame(height: 50)
         }
     }
 }

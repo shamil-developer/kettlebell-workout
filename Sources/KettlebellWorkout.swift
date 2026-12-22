@@ -22,7 +22,7 @@ enum Palette {
 
 private typealias RouteState<Value> = SwiftUI.State<Value>
 
-private enum Page: Equatable { case home, exercises, detail(Exercise), workouts, newWorkout, editWorkout(SavedWorkout) }
+private enum Page: Equatable { case home, exercises, detail(Exercise), workouts, newWorkout, editWorkout(SavedWorkout), startWorkout(SavedWorkout) }
 
 private struct HomeWindow: View {
     @Environment(\.colorScheme) private var scheme
@@ -34,7 +34,7 @@ private struct HomeWindow: View {
     }
 
     private var inWorkouts: Bool {
-        switch page { case .workouts, .newWorkout, .editWorkout: true; default: false }
+        switch page { case .workouts, .newWorkout, .editWorkout, .startWorkout: true; default: false }
     }
 
     var body: some View {
@@ -68,11 +68,13 @@ private struct HomeWindow: View {
             case .detail(let exercise):
                 ExerciseDetailView(exercise: exercise) { page = .exercises }
             case .workouts:
-                WorkoutsView(openWorkout: { page = .newWorkout }, editWorkout: { page = .editWorkout($0) })
+                WorkoutsView(openWorkout: { page = .newWorkout }, editWorkout: { page = .editWorkout($0) }, startWorkout: { page = .startWorkout($0) })
             case .newWorkout:
                 NewWorkoutView { page = .workouts }
             case .editWorkout(let workout):
                 NewWorkoutView(workout: workout) { page = .workouts }
+            case .startWorkout(let workout):
+                WorkoutPlaybackView(workout: workout) { page = .workouts }
             }
         }
         .frame(minWidth: 660, minHeight: 420)
@@ -101,7 +103,6 @@ private struct HomeView: View {
     private var canvas: Color { Palette.color(dark ? 0x191919 : 0xF4F3EF) }
     private var ink: Color { Palette.color(dark ? 0xF4F3EF : 0x191919) }
     private var secondary: Color { Palette.color(dark ? 0xBDBCB6 : 0x454545) }
-    private var rule: Color { Palette.color(dark ? 0x424242 : 0xCDCCC6) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -128,19 +129,6 @@ private struct HomeView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 0)
 
-            Rectangle()
-                .fill(rule)
-                .frame(height: 1)
-                .accessibilityHidden(true)
-
-            HStack {
-                Text("Kettlebell Workout")
-                Spacer()
-            }
-            .font(.system(size: 12))
-            .foregroundStyle(secondary)
-            .padding(.horizontal, 48)
-            .frame(height: 50)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(canvas)

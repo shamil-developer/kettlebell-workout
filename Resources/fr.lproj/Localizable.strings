@@ -68,3 +68,11 @@
 "The workout was not saved. Your draft is still open." = "La séance n’a pas été enregistrée. Le brouillon reste ouvert.";
 "Edit" = "Modifier";
 "Edit workout" = "Modifier la séance";
+"Start workout" = "Démarrer la séance";
+"Workout complete" = "Séance terminée";
+"End workout" = "Terminer";
+"Resume" = "Reprendre";
+"Pause workout" = "Pause";
+"Up next" = "À suivre";
+"End workout?" = "Terminer la séance ?";
+"Are you sure you want to end the workout?" = "Voulez-vous vraiment terminer la séance ?";

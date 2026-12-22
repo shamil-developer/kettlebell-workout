@@ -68,3 +68,11 @@
 "The workout was not saved. Your draft is still open." = "Тренировка не сохранена. Черновик по-прежнему открыт.";
 "Edit" = "Редактировать";
 "Edit workout" = "Редактирование тренировки";
+"Start workout" = "Начать тренировку";
+"Workout complete" = "Тренировка завершена";
+"End workout" = "Завершить";
+"Resume" = "Продолжить";
+"Pause workout" = "Пауза";
+"Up next" = "Далее";
+"End workout?" = "Завершить тренировку?";
+"Are you sure you want to end the workout?" = "Вы действительно хотите завершить тренировку?";

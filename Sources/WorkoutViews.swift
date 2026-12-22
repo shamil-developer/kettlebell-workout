@@ -5,6 +5,7 @@ struct WorkoutsView: View {
     @Environment(\.colorScheme) private var scheme
     let openWorkout: () -> Void
     let editWorkout: (SavedWorkout) -> Void
+    let startWorkout: (SavedWorkout) -> Void
     @WorkoutState private var workouts: [SavedWorkout] = []
     @WorkoutState private var loadFailed = false
     private var c: CatalogColors { CatalogColors(dark: scheme == .dark) }
@@ -52,6 +53,19 @@ struct WorkoutsView: View {
                     VStack(spacing: 12) {
                         ForEach(workouts) { workout in
                             HStack(spacing: 8) {
+                                Button { editWorkout(workout) } label: {
+                                    Image(systemName: "pencil")
+                                        .font(.system(size: 21, weight: .medium))
+                                        .foregroundStyle(c.ink)
+                                        .frame(width: 54)
+                                        .frame(maxHeight: .infinity)
+                                        .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
+                                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Edit workout")
+                                .help("Edit workout")
                                 HStack(spacing: 16) {
                                     VStack(alignment: .leading, spacing: 5) {
                                         Text(workout.name)
@@ -79,19 +93,18 @@ struct WorkoutsView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
                                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
-                                Button { editWorkout(workout) } label: {
-                                    Image(systemName: "pencil")
+                                Button { startWorkout(workout) } label: {
+                                    Image(systemName: "play.fill")
                                         .font(.system(size: 21, weight: .medium))
-                                        .foregroundStyle(c.ink)
+                                        .foregroundStyle(Palette.color(0x191919))
                                         .frame(width: 54)
                                         .frame(maxHeight: .infinity)
-                                        .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
-                                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
+                                        .background(c.accent, in: RoundedRectangle(cornerRadius: 6))
                                         .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("Edit workout")
-                                .help("Edit workout")
+                                .accessibilityLabel("Start workout")
+                                .help("Start workout")
                             }
                             .fixedSize(horizontal: false, vertical: true)
                         }
@@ -99,7 +112,6 @@ struct WorkoutsView: View {
                     .padding(28)
                 }
             }
-            CatalogFooter(colors: c)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(c.canvas)
