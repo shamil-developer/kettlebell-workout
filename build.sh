@@ -11,6 +11,8 @@ app="dist/Kettlebell Workout.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" .build/module-cache
 /usr/bin/plutil -lint Resources/Info.plist
 cp Resources/Info.plist "$app/Contents/Info.plist"
+cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+cp LICENSE "$app/Contents/Resources/LICENSE"
 rm -rf "$app/Contents/Resources/ExerciseFrames"
 cp -R Resources/ExerciseFrames "$app/Contents/Resources/"
 cp -R Resources/WorkoutSounds "$app/Contents/Resources/"
