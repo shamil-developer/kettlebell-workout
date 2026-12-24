@@ -17,5 +17,5 @@ test:
 	./.build/frame-sequence-tests
 	$(SWIFTC) -parse-as-library Sources/FrameSequence.swift Sources/Exercise.swift Sources/WorkoutStore.swift Tests/WorkoutStoreTests.swift -o .build/workout-store-tests
 	./.build/workout-store-tests
-	$(SWIFTC) -parse-as-library Sources/WorkoutPlayback.swift Tests/WorkoutPlaybackTests.swift -o .build/workout-playback-tests
+	$(SWIFTC) -parse-as-library Sources/WorkoutPlayback.swift Sources/PlaybackDesign.swift Tests/WorkoutPlaybackTests.swift -o .build/workout-playback-tests
 	./.build/workout-playback-tests

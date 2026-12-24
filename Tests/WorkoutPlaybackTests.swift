@@ -3,6 +3,17 @@ import Foundation
 @main
 struct WorkoutPlaybackTests {
     static func main() {
+        let compact = PlaybackLayout(viewport: CGSize(width: 660, height: 292))
+        let normal = PlaybackLayout(viewport: CGSize(width: 920, height: 430))
+        let full = PlaybackLayout(viewport: CGSize(width: 1280, height: 670))
+        precondition(compact.compact && !normal.compact && !full.compact)
+        precondition(compact.artHeight < normal.artHeight && normal.artHeight < full.artHeight)
+        precondition(compact.timerSize < normal.timerSize && normal.timerSize < full.timerSize)
+        precondition(compact.titleSize < normal.titleSize && normal.titleSize < full.titleSize)
+        precondition(compact.nextSize < normal.nextSize && normal.nextSize < full.nextSize)
+        precondition(compact.artHeight + 2 * compact.cardPadding + compact.progressHeight < compact.viewport.height)
+        precondition(full.timerSize <= PlaybackDesign.maximumTimerSize && full.artHeight <= PlaybackDesign.maximumArtHeight)
+        print("PASS: responsive playback design tokens at compact, normal, and full-screen viewport sizes")
         var p = WorkoutPlayback(durations: [6, 4, 6])
         p.tick(at: 0)
         p.tick(at: 5.9)

@@ -25,47 +25,48 @@ struct WorkoutPlaybackView: View {
         VStack(spacing: 0) {
             HStack {
                 Text(workout.name)
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.system(size: PlaybackDesign.headerTitle, weight: .semibold))
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if !playback.finished {
                     Text("\(playback.index + 1) / \(workout.blocks.count)")
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.system(size: PlaybackDesign.headerProgress, weight: .medium))
                         .monospacedDigit()
                         .foregroundStyle(c.secondary)
                 }
             }
-            .padding(.horizontal, 28)
-            .padding(.vertical, 18)
+            .padding(.horizontal, PlaybackDesign.chromeHorizontalPadding)
+            .padding(.vertical, PlaybackDesign.headerVerticalPadding)
             Rectangle().fill(c.line).frame(height: 1).accessibilityHidden(true)
 
             if playback.finished {
-                VStack(spacing: 15) {
+                VStack(spacing: PlaybackDesign.completionSpacing) {
                     Image(systemName: "checkmark.circle")
-                        .font(.system(size: 50, weight: .light))
+                        .font(.system(size: PlaybackDesign.completionIcon, weight: .light))
                         .foregroundStyle(c.accent)
                     Text("Workout complete")
-                        .font(.system(size: 25, weight: .semibold))
+                        .font(.system(size: PlaybackDesign.completionTitle, weight: .semibold))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 GeometryReader { viewport in
+                    let layout = PlaybackLayout(viewport: viewport.size)
                     ScrollViewReader { proxy in
                         ScrollView {
-                            VStack(spacing: 12) {
+                            VStack(spacing: layout.spacing) {
                                 ForEach(Array(workout.blocks.enumerated()).filter { $0.offset >= playback.index }, id: \.element.id) { index, item in
                                     if index == playback.index {
-                                        activeCard(item, viewportHeight: viewport.size.height)
+                                        activeCard(item, layout: layout)
                                             .id(item.id)
                                     } else {
-                                        queuedCard(item, isNext: index == playback.index + 1)
+                                        queuedCard(item, isNext: index == playback.index + 1, layout: layout)
                                             .id(item.id)
                                     }
                                 }
                             }
-                            .frame(maxWidth: 620)
-                            .padding(24)
+                            .frame(maxWidth: PlaybackDesign.maxContentWidth)
+                            .padding(layout.outerPadding)
                             .frame(maxWidth: .infinity)
                         }
                         .onChange(of: playback.index) { index in
@@ -81,11 +82,11 @@ struct WorkoutPlaybackView: View {
             HStack {
                 Button(action: requestExit) {
                     Label(playback.finished ? "Exit" : "End workout", systemImage: playback.finished ? "chevron.left" : "stop.fill")
-                        .font(.system(size: 14, weight: .medium))
-                        .padding(.horizontal, 14)
-                        .frame(height: 38)
-                        .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
+                        .font(.system(size: PlaybackDesign.controlFont, weight: .medium))
+                        .padding(.horizontal, PlaybackDesign.secondaryControlPadding)
+                        .frame(height: PlaybackDesign.controlHeight)
+                        .background(c.panel, in: RoundedRectangle(cornerRadius: PlaybackDesign.cornerRadius))
+                        .overlay(RoundedRectangle(cornerRadius: PlaybackDesign.cornerRadius).strokeBorder(c.line, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
                 Spacer()
@@ -95,11 +96,11 @@ struct WorkoutPlaybackView: View {
                         if !soundEnabled { WorkoutSound.stop() }
                     } label: {
                         Image(systemName: soundEnabled ? "speaker.wave.2" : "speaker.slash")
-                            .font(.system(size: 17, weight: .medium))
+                            .font(.system(size: PlaybackDesign.soundIconSize, weight: .medium))
                             .foregroundStyle(soundEnabled ? c.ink : c.secondary)
-                            .frame(width: 42, height: 38)
-                            .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
-                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
+                            .frame(width: PlaybackDesign.soundControlWidth, height: PlaybackDesign.controlHeight)
+                            .background(c.panel, in: RoundedRectangle(cornerRadius: PlaybackDesign.cornerRadius))
+                            .overlay(RoundedRectangle(cornerRadius: PlaybackDesign.cornerRadius).strokeBorder(c.line, lineWidth: 1))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -110,17 +111,17 @@ struct WorkoutPlaybackView: View {
                         if playback.paused { WorkoutSound.stop() }
                     } label: {
                         Label(playback.paused ? "Resume" : "Pause workout", systemImage: playback.paused ? "play.fill" : "pause.fill")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: PlaybackDesign.controlFont, weight: .semibold))
                             .foregroundStyle(Palette.color(0x191919))
-                            .padding(.horizontal, 18)
-                            .frame(height: 38)
-                            .background(c.accent, in: RoundedRectangle(cornerRadius: 6))
+                            .padding(.horizontal, PlaybackDesign.primaryControlPadding)
+                            .frame(height: PlaybackDesign.controlHeight)
+                            .background(c.accent, in: RoundedRectangle(cornerRadius: PlaybackDesign.cornerRadius))
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 28)
-            .padding(.vertical, 12)
+            .padding(.horizontal, PlaybackDesign.chromeHorizontalPadding)
+            .padding(.vertical, PlaybackDesign.footerVerticalPadding)
         }
         .foregroundStyle(c.ink)
         .background(c.canvas)
@@ -191,15 +192,16 @@ struct WorkoutPlaybackView: View {
         String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
-    private func activeCard(_ item: TimedWorkoutBlock, viewportHeight: CGFloat) -> some View {
+    private func activeCard(_ item: TimedWorkoutBlock, layout: PlaybackLayout) -> some View {
         let elapsed = max(0, Double(item.seconds) - playback.remaining)
         let sample = item.block.animation(at: elapsed)
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
+        return VStack(alignment: .leading, spacing: layout.spacing) {
+            HStack(spacing: PlaybackDesign.titleIndicatorSpacing) {
                 Text(sample.map { NSLocalizedString($0.exercise.title, comment: "") } ?? title(item))
-                    .font(.system(size: 23, weight: .semibold))
+                    .font(.system(size: layout.titleSize, weight: .bold))
                     .foregroundStyle(c.ink)
                     .lineLimit(2)
+                    .minimumScaleFactor(PlaybackDesign.minimumTitleScale)
                     .accessibilityAddTraits(.isHeader)
                 if let sample {
                     ExerciseIndicators(exercise: sample.exercise, colors: c)
@@ -209,10 +211,10 @@ struct WorkoutPlaybackView: View {
                 // The composition does not change as the active movement cycles.
                 // Wrap complete names so even long combinations remain readable.
                 WorkoutExerciseNames(exercises: item.block.exercises, colors: c, compact: true)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: layout.combinationFont, weight: .medium))
                     .foregroundStyle(c.secondary)
             }
-            HStack(spacing: 18) {
+            HStack(spacing: layout.spacing) {
                 ZStack {
                     if let sample {
                         FramePlayer(sequence: sample.exercise.sequence, elapsed: sample.elapsed)
@@ -220,20 +222,20 @@ struct WorkoutPlaybackView: View {
                             .transition(.opacity)
                     } else {
                         Image(systemName: "pause.circle")
-                            .font(.system(size: 60, weight: .light))
+                            .font(.system(size: layout.restIconSize, weight: .light))
                             .foregroundStyle(color(item))
                     }
                 }
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.12), value: sample?.exercise)
                 .frame(maxWidth: .infinity)
-                .frame(height: viewportHeight < 340 ? 108 : 150)
-                .background(Palette.color(0x222222), in: RoundedRectangle(cornerRadius: 6))
+                .frame(height: layout.artHeight)
+                .background(Palette.color(0x222222), in: RoundedRectangle(cornerRadius: PlaybackDesign.cornerRadius))
                 Text(duration(playback.seconds))
-                    .font(.system(size: 60, weight: .semibold, design: .rounded))
+                    .font(.system(size: layout.timerSize, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(color(item))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.4)
+                    .minimumScaleFactor(PlaybackDesign.minimumTimerScale)
                     .frame(maxWidth: .infinity)
             }
             GeometryReader { geometry in
@@ -243,21 +245,21 @@ struct WorkoutPlaybackView: View {
                         .frame(width: geometry.size.width * min(1, max(0, playback.remaining / Double(max(1, item.seconds)))))
                 }
             }
-            .frame(height: 5)
+            .frame(height: layout.progressHeight)
             .accessibilityHidden(true)
         }
-        .padding(18)
-        .background(c.panel, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(color(item), lineWidth: 1.5))
+        .padding(layout.cardPadding)
+        .background(c.panel, in: RoundedRectangle(cornerRadius: PlaybackDesign.activeCornerRadius))
+        .overlay(RoundedRectangle(cornerRadius: PlaybackDesign.activeCornerRadius).strokeBorder(color(item), lineWidth: PlaybackDesign.activeBorderWidth))
     }
 
-    private func queuedCard(_ item: TimedWorkoutBlock, isNext: Bool) -> some View {
-        HStack(spacing: 12) {
-            Capsule().fill(color(item)).frame(width: 4, height: 30)
-            VStack(alignment: .leading, spacing: 4) {
+    private func queuedCard(_ item: TimedWorkoutBlock, isNext: Bool, layout: PlaybackLayout) -> some View {
+        HStack(spacing: PlaybackDesign.queuedSpacing) {
+            Capsule().fill(color(item)).frame(width: PlaybackDesign.queuedStripeWidth, height: PlaybackDesign.queuedStripeHeight)
+            VStack(alignment: .leading, spacing: PlaybackDesign.queuedLabelSpacing) {
                 if isNext {
                     Text("Up next")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: layout.nextLabelSize, weight: .semibold))
                         .foregroundStyle(c.secondary)
                 }
                 Group {
@@ -267,17 +269,17 @@ struct WorkoutPlaybackView: View {
                         WorkoutExerciseNames(exercises: item.block.exercises, colors: c)
                     }
                 }
-                .font(.system(size: 15, weight: .medium))
+                .font(.system(size: isNext ? layout.nextSize : PlaybackDesign.queuedFont, weight: .semibold))
                 .foregroundStyle(c.ink)
             }
             Spacer()
             Text(duration(item.seconds))
-                .font(.system(size: 17, weight: .medium))
+                .font(.system(size: isNext ? layout.nextTimeSize : PlaybackDesign.queuedTimerFont, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(c.secondary)
         }
-        .padding(13)
-        .background(c.panel, in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(c.line, lineWidth: 1))
+        .padding(layout.queuedPadding)
+        .background(c.panel, in: RoundedRectangle(cornerRadius: PlaybackDesign.cornerRadius))
+        .overlay(RoundedRectangle(cornerRadius: PlaybackDesign.cornerRadius).strokeBorder(c.line, lineWidth: 1))
     }
 }
