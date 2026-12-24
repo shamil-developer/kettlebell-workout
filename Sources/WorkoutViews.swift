@@ -972,6 +972,9 @@ private struct WorkoutMoveButtonStyle: ButtonStyle {
 }
 
 private struct WorkoutBlockPicker: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @WorkoutState private var hoveredExercise: Exercise? = nil
+    @WorkoutState private var hoverLocation: CGPoint? = nil
     let colors: CatalogColors
     var exercisesOnly = false
     let onPick: (WorkoutBlock) -> Void
@@ -986,7 +989,8 @@ private struct WorkoutBlockPicker: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
-            ScrollView {
+            GeometryReader { viewport in
+              ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if !exercisesOnly {
                     VStack(alignment: .leading, spacing: 8) {
@@ -1008,19 +1012,41 @@ private struct WorkoutBlockPicker: View {
                     }
                 }
                 .padding(20)
+              }
+              .onPreferenceChange(CatalogHoverBounds.self) { bounds in
+                  guard let bounds, let hoverLocation else { return }
+                  let visibleBounds = bounds.intersection(viewport.frame(in: .global))
+                  if visibleBounds.isNull || !visibleBounds.contains(hoverLocation) {
+                      clearHover()
+                  }
+              }
             }
         }
         .frame(width: 420, height: 410)
         .background(colors.canvas)
+        .onDisappear(perform: clearHover)
+    }
+
+    private func clearHover() {
+        hoveredExercise = nil
+        hoverLocation = nil
     }
 
     private func pickerRow(_ block: WorkoutBlock) -> some View {
-        Button(action: { onPick(block) }) {
+        let exercise = block.exercises.first
+        let hovered = exercise != nil && hoveredExercise == exercise
+        return Button(action: { clearHover(); onPick(block) }) {
             HStack(spacing: 12) {
                 RoundedRectangle(cornerRadius: 1)
                     .fill(block.accent(in: colors))
                     .frame(width: 3, height: 26)
                     .accessibilityHidden(true)
+                if let exercise {
+                    CatalogArtwork(exercise: exercise, animated: hovered && !reduceMotion, inset: 4)
+                        .frame(width: 48, height: 48)
+                        .background(Palette.color(0x222222), in: RoundedRectangle(cornerRadius: 4))
+                        .accessibilityHidden(true)
+                }
                 Text(block.title)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(colors.ink)
@@ -1035,8 +1061,32 @@ private struct WorkoutBlockPicker: View {
             }
             .padding(9)
             .background(colors.panel, in: RoundedRectangle(cornerRadius: 6))
+            .overlay {
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(hovered ? colors.line : Color.clear, lineWidth: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .background {
+            if hovered {
+                GeometryReader { geometry in
+                    Color.clear.preference(key: CatalogHoverBounds.self,
+                                           value: geometry.frame(in: .global))
+                }
+            }
+        }
+        .onContinuousHover(coordinateSpace: .global) { phase in
+            guard let exercise else { return }
+            switch phase {
+            case .active(let location):
+                hoveredExercise = exercise
+                hoverLocation = location
+            case .ended:
+                if hoveredExercise == exercise { clearHover() }
+            }
+        }
     }
 }

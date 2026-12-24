@@ -12,7 +12,7 @@ struct CatalogColors {
 
 private typealias CatalogState<Value> = SwiftUI.State<Value>
 
-private struct CatalogHoverBounds: PreferenceKey {
+struct CatalogHoverBounds: PreferenceKey {
     static let defaultValue: CGRect? = nil
 
     static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
@@ -169,13 +169,14 @@ struct ExerciseCatalogView: View {
 /// The hover player sleeps until each asset's actual frame boundary rather than
 /// ticking all catalog cards. Removing this branch cancels its task immediately;
 /// the ordinary preview has no animation clock.
-private struct CatalogArtwork: View {
+struct CatalogArtwork: View {
     let exercise: Exercise
     let animated: Bool
+    var inset: CGFloat = 8
 
     var body: some View {
         if animated {
-            CatalogHoverPlayer(exercise: exercise)
+            CatalogHoverPlayer(exercise: exercise, inset: inset)
         } else {
             artwork(exercise.preview)
         }
@@ -187,13 +188,14 @@ private struct CatalogArtwork: View {
             Image(nsImage: image)
                 .resizable()
                 .scaledToFit()
-                .padding(8)
+                .padding(inset)
         }
     }
 }
 
 private struct CatalogHoverPlayer: View {
     let exercise: Exercise
+    let inset: CGFloat
     @CatalogState private var frameName: String? = nil
 
     var body: some View {
@@ -203,7 +205,7 @@ private struct CatalogHoverPlayer: View {
                 Image(nsImage: image)
                     .resizable()
                     .scaledToFit()
-                    .padding(8)
+                    .padding(inset)
             }
         }
         .task {
