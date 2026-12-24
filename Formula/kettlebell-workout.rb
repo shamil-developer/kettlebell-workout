@@ -1,9 +1,9 @@
 class KettlebellWorkout < Formula
   desc "Plan and run single-kettlebell workouts on macOS"
   homepage "https://github.com/shamil-developer/kettlebell-workout"
-  url "https://github.com/shamil-developer/kettlebell-workout/releases/download/v0.1.1/kettlebell-workout-0.1.1-macos-arm64.tar.gz"
-  version "0.1.1"
-  sha256 "68e4f46cb3667846c953e631f7159528e0440bfbca58e570c60e4e55d9e33583"
+  url "https://github.com/shamil-developer/kettlebell-workout/releases/download/v0.1.2/kettlebell-workout-0.1.2-macos-arm64.tar.gz"
+  version "0.1.2"
+  sha256 "bf801adf2e5f8e3a73b75db86562f811d9eb484f9daf9dbb160a135fda2f6f88"
   license "MIT"
 
   depends_on arch: :arm64
