@@ -202,7 +202,7 @@ struct WorkoutPlaybackView: View {
                     .lineLimit(2)
                     .accessibilityAddTraits(.isHeader)
                 if let sample {
-                    ExerciseDifficultyBadge(difficulty: sample.exercise.difficulty, colors: c)
+                    ExerciseIndicators(exercise: sample.exercise, colors: c)
                 }
             }
             if item.block.exercises.count > 1 {

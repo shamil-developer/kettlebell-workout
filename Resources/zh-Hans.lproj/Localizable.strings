@@ -210,3 +210,5 @@
 "exercise.difficulty.beginner" = "技术难度：初级";
 "exercise.difficulty.intermediate" = "技术难度：中级";
 "exercise.difficulty.advanced" = "技术难度：高级";
+
+"exercise.tag.cardio" = "有氧运动";

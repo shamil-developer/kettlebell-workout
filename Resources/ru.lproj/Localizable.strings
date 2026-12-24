@@ -210,3 +210,5 @@
 "exercise.difficulty.beginner" = "Сложность техники: начальная";
 "exercise.difficulty.intermediate" = "Сложность техники: средняя";
 "exercise.difficulty.advanced" = "Сложность техники: высокая";
+
+"exercise.tag.cardio" = "Кардио";

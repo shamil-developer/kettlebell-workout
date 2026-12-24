@@ -8,6 +8,19 @@ enum ExerciseDifficulty: String, CaseIterable {
     var title: String { "exercise.difficulty.\(rawValue)" }
 }
 
+/// Tag metadata is independent of technique difficulty and persisted workouts.
+struct ExerciseTag: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let symbol: String
+    let lightColor: UInt32
+    let darkColor: UInt32
+
+    static let cardio = Self(id: "cardio", title: "exercise.tag.cardio", symbol: "heart.fill",
+                             lightColor: 0x007D91, darkColor: 0x67D1DF)
+    static let builtIn = [cardio]
+}
+
 enum Exercise: String, CaseIterable {
     case swing, squat, deadlift, press, row
     case bottomsUpClean
@@ -37,6 +50,18 @@ enum Exercise: String, CaseIterable {
     case twoHandSquatPress
     case cleanPushPress
     case cleanSquatPress
+
+    /// A movement may have multiple tags; this initial built-in assignment marks
+    /// movements especially suitable for sustained whole-body conditioning.
+    var tags: [ExerciseTag] {
+        switch self {
+        case .swing, .singleArmSwing, .alternatingSwing, .clean, .bobAndWeave,
+             .doubleLunge, .twoHandSquatPress, .cleanPushPress, .cleanSquatPress:
+            [.cardio]
+        default:
+            []
+        }
+    }
 
     var difficulty: ExerciseDifficulty {
         switch self {

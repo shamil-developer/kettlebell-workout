@@ -210,3 +210,5 @@
 "exercise.difficulty.beginner" = "Difficulté technique : débutant";
 "exercise.difficulty.intermediate" = "Difficulté technique : intermédiaire";
 "exercise.difficulty.advanced" = "Difficulté technique : avancé";
+
+"exercise.tag.cardio" = "Cardio";

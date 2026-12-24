@@ -682,7 +682,7 @@ private struct SequenceBuilderView: View {
                             .lineLimit(2)
                             .minimumScaleFactor(0.8)
                         Spacer(minLength: 0)
-                        ExerciseDifficultyBadge(difficulty: exercises[0].difficulty, colors: colors)
+                        ExerciseIndicators(exercise: exercises[0], colors: colors)
                     }
                         .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52, alignment: .leading)
@@ -691,7 +691,8 @@ private struct SequenceBuilderView: View {
                 } else {
                     GeometryReader { geometry in
                         let separatorWidth: CGFloat = 34
-                        let cardWidth = max(104, (geometry.size.width - CGFloat(exercises.count - 1) * separatorWidth) / CGFloat(exercises.count))
+                        let minimumCardWidth: CGFloat = exercises.contains { !$0.tags.isEmpty } ? 124 : 104
+                        let cardWidth = max(minimumCardWidth, (geometry.size.width - CGFloat(exercises.count - 1) * separatorWidth) / CGFloat(exercises.count))
                         ScrollViewReader { proxy in
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 0) {
@@ -727,7 +728,7 @@ private struct SequenceBuilderView: View {
             .lineLimit(3)
             .minimumScaleFactor(0.76)
             .padding(.leading, 8)
-            .padding(.trailing, 18)
+            .padding(.trailing, exercise.tags.isEmpty ? 18 : 32)
             .frame(width: width, height: 52, alignment: .leading)
             .background(colors.panel, in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(colors.line, lineWidth: 1))
@@ -744,7 +745,7 @@ private struct SequenceBuilderView: View {
                 .help(Text(LocalizedStringKey(exercise.title)))
             }
             .overlay(alignment: .bottomTrailing) {
-                ExerciseDifficultyBadge(difficulty: exercise.difficulty, colors: colors, compact: true)
+                ExerciseIndicators(exercise: exercise, colors: colors, compact: true)
                     .padding(.trailing, 3)
                     .padding(.bottom, 4)
             }
@@ -1052,7 +1053,7 @@ private struct WorkoutBlockPicker: View {
                     .foregroundStyle(colors.ink)
                 Spacer(minLength: 6)
                 if let exercise = block.exercises.first {
-                    ExerciseDifficultyBadge(difficulty: exercise.difficulty, colors: colors)
+                    ExerciseIndicators(exercise: exercise, colors: colors)
                 }
                 Image(systemName: "plus")
                     .font(.system(size: 13, weight: .medium))

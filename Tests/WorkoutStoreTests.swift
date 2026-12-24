@@ -99,6 +99,12 @@ struct WorkoutStoreTests {
         precondition(Exercise.bottomsUpPress.difficulty == .advanced)
         precondition(Exercise.overheadSquat.difficulty == .advanced)
         precondition(Exercise.sideLunge.difficulty == .advanced)
+        precondition(Set(Exercise.allCases.filter { $0.tags.contains(.cardio) }) == Set([
+            .swing, .singleArmSwing, .alternatingSwing, .clean, .bobAndWeave,
+            .doubleLunge, .twoHandSquatPress, .cleanPushPress, .cleanSquatPress
+        ]))
+        precondition(Set(ExerciseTag.builtIn.map(\.id)).count == ExerciseTag.builtIn.count)
+        precondition(Exercise.allCases.allSatisfy { Set($0.tags).count == $0.tags.count })
         precondition(WorkoutBlock.rest.exercises.isEmpty)
         precondition(Set(Exercise.allCases.map { $0.sequence.folder }) == Set(FrameSequence.catalog.map(\.folder)))
         for item in Exercise.allCases {
@@ -111,6 +117,9 @@ struct WorkoutStoreTests {
             }
             for key in ["Delete workout", "Delete workout?", "Permanently delete %@? This cannot be undone.", "Unable to delete workout"] {
                 precondition(strings[key]?.isEmpty == false, "Missing \(lang): \(key)")
+            }
+            for tag in ExerciseTag.builtIn {
+                precondition(strings[tag.title]?.isEmpty == false, "Missing \(lang): \(tag.title)")
             }
             for difficulty in ExerciseDifficulty.allCases {
                 precondition(strings[difficulty.title]?.isEmpty == false, "Missing \(lang): \(difficulty.title)")

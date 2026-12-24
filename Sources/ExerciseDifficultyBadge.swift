@@ -31,6 +31,43 @@ struct ExerciseDifficultyBadge: View {
     }
 }
 
+/// Compact icon-only tags, with independent accessible labels and tooltips.
+struct ExerciseTagsBadge: View {
+    let tags: [ExerciseTag]
+    let colors: CatalogColors
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(tags) { tag in
+                Image(systemName: tag.symbol)
+                    .font(.system(size: compact ? 10 : 13, weight: .medium))
+                    .foregroundStyle(Palette.color(colors.dark ? tag.darkColor : tag.lightColor))
+                    .accessibilityLabel(Text(LocalizedStringKey(tag.title)))
+                    .help(Text(LocalizedStringKey(tag.title)))
+            }
+        }
+        .fixedSize()
+    }
+}
+
+/// Keeps the icon distinct from the difficulty bars and avoids empty spacing.
+struct ExerciseIndicators: View {
+    let exercise: Exercise
+    let colors: CatalogColors
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: compact ? 3 : 7) {
+            if !exercise.tags.isEmpty {
+                ExerciseTagsBadge(tags: exercise.tags, colors: colors, compact: compact)
+            }
+            ExerciseDifficultyBadge(difficulty: exercise.difficulty, colors: colors, compact: compact)
+        }
+        .fixedSize()
+    }
+}
+
 /// Displays each movement in a combination with its own badge and its original
 /// position. Tokens wrap as necessary instead of truncating names or displacing
 /// the independently sized duration control.
@@ -48,7 +85,7 @@ struct WorkoutExerciseNames: View {
                             .foregroundStyle(colors.secondary)
                             .accessibilityHidden(true)
                     }
-                    ExerciseDifficultyBadge(difficulty: exercise.difficulty, colors: colors, compact: compact)
+                    ExerciseIndicators(exercise: exercise, colors: colors, compact: compact)
                     Text(LocalizedStringKey(exercise.title))
                         .fixedSize(horizontal: false, vertical: true)
                 }

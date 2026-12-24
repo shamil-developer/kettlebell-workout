@@ -125,7 +125,7 @@ struct ExerciseCatalogView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
-                ExerciseDifficultyBadge(difficulty: exercise.difficulty, colors: c)
+                ExerciseIndicators(exercise: exercise, colors: c)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(c.secondary)
@@ -249,7 +249,7 @@ struct ExerciseDetailView: View {
                                 .font(.system(size: 32, weight: .heavy))
                                 .foregroundStyle(c.ink)
                                 .accessibilityAddTraits(.isHeader)
-                            ExerciseDifficultyBadge(difficulty: exercise.difficulty, colors: c)
+                            ExerciseIndicators(exercise: exercise, colors: c)
                         }
                         Text(LocalizedStringKey(exercise == .swing ? "Two-handed · Hip hinge · Conditioning" : exercise.subtitle))
                             .font(.system(size: 15))

@@ -210,3 +210,5 @@
 "exercise.difficulty.beginner" = "技術難易度：初級";
 "exercise.difficulty.intermediate" = "技術難易度：中級";
 "exercise.difficulty.advanced" = "技術難易度：上級";
+
+"exercise.tag.cardio" = "有酸素運動";

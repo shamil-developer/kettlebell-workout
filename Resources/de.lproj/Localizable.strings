@@ -210,3 +210,5 @@
 "exercise.difficulty.beginner" = "Technikschwierigkeit: Anfänger";
 "exercise.difficulty.intermediate" = "Technikschwierigkeit: Mittelstufe";
 "exercise.difficulty.advanced" = "Technikschwierigkeit: Fortgeschritten";
+
+"exercise.tag.cardio" = "Ausdauer";
